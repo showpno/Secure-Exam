@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+client/profiles/
+storage/data/
+*.sqlite3
+evidence/screenshots/*.png
+!evidence/screenshots/.gitkeep
+report/*.aux
+report/*.log
