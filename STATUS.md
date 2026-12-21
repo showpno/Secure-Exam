@@ -10,6 +10,26 @@ _Living status. Updated each milestone with commands, results, and open items._
 - Run tests: `.venv/bin/python -m pytest -q`
 - Launch demo: `./run_demo.sh` (POSIX) or `./run_demo.ps1` (Windows).
 
+## Independent review (Prompt 3)
+
+Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv:
+- Archive carries no secrets, no machine-specific absolute paths, no `.venv/`,
+  `client/profiles/` or `storage/data/`; `pip install -r requirements.txt`
+  resolves every dependency; full suite **48 passed**; report rebuilds to 23 pp.
+- Security rubric verified from LIVE runs (not fixtures): attacker feed exposes
+  only public values (empirically scanned — no names/filenames/signatures/
+  digests/logins); toy 48-bit key broken end to end with fresh p/q/d/key that
+  differ run-to-run; real 2048-bit key not factored, stopped at 60 s with a live
+  division count and the √n ≈ 2^1024 estimate.
+- **Defect fixed (in scope):** the Screen-3 inbox table overflowed the 390 px
+  mobile viewport (page forced to 532 px). Wrapped the inbox and attacker tables
+  in a `.table-wrap` horizontal-scroll container; the page now fits 390 px with
+  the table swipeable inside its card. `inbox_mobile.png` refreshed; 48 tests
+  still pass.
+- Note (not a defect): storage records keep sender/recipient logins for delivery
+  and a second-level `dispatch_digest_hex`; neither is exposed to the attacker
+  feed, and the digest commits to — but does not reveal — the paper hash.
+
 ## Milestone progress — ALL COMPLETE
 
 | Milestone | Scope | State |
