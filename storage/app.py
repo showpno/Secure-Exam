@@ -62,7 +62,7 @@ def create_app(db_path: str | None = None) -> Flask:
         # Origin check only for state-changing methods (GET feeds are same-process).
         if request.method in ("POST", "PUT", "DELETE"):
             origin = request.headers.get("Origin")
-            if origin is not None and origin not in ALLOWED_ORIGINS:
+            if origin is not None and origin != "null" and origin not in ALLOWED_ORIGINS:
                 return jsonify(error="bad origin"), 403
 
     @app.after_request

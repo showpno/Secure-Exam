@@ -95,7 +95,10 @@ def create_app() -> Flask:
             abort(400, "bad host")
         if request.method == "POST":
             origin = request.headers.get("Origin")
-            if origin is not None and origin not in ALLOWED_ORIGINS:
+            # Browsers send Origin: null for some same-document form posts (notably
+            # headless). Treat null/absent as same-origin and rely on the CSRF
+            # token; reject only a KNOWN different origin.
+            if origin is not None and origin != "null" and origin not in ALLOWED_ORIGINS:
                 abort(403, "bad origin")
             # CSRF: double-submit token
             form_tok = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")

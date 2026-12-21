@@ -37,62 +37,62 @@ Interface and code 3. Report **10**. (We track coverage; we do **not** predict a
 
 | # | Requirement | Page | Code path | Test ID | Evidence | Status |
 |---|---|---|---|---|---|---|
-| 1.1 | Create accounts: full name, unique login id, role, password + confirm | p.5 | `client/app.py::register`, `client/accounts.py` | T-REG-01 | screenshots/01_register.png | Planned |
-| 1.2 | Roles: Teacher, Exam Controller, Test Controller, Attacker | p.3,5,9 | `client/roles.py` | T-REG-02 | | Planned |
-| 1.3 | Teacher + Exam Controller get individual **2048-bit** RSA pairs | p.3,5 | `client/crypto/rsa.py::generate_rsa_keypair(2048)` | T-RSA-GEN | | keygen **Met (verified)**; wiring pending |
-| 1.4 | Teachers also get an **ElGamal** signing pair | p.3,5 | `client/crypto/elgamal.py::generate_elgamal_keypair` | T-EG-GEN | | Planned |
-| 1.5 | Test Controller gets deliberately **weak ~48-bit** RSA pair (two 24-bit MR primes), labelled weak in UI | p.9 | `client/crypto/rsa.py::generate_rsa_keypair(48,...)` | T-RSA-WEAK | | keygen **Met (verified)**; UI label pending |
-| 1.6 | Attacker has own login, restricted read-only view | p.8,9 | `client/app.py` role guard | T-ATK-AUTH | | Planned |
-| 1.7 | Keys generated locally, real progress, recoverable enrollment failure | p.5 | `client/app.py::register` | T-REG-03 | | Planned |
-| 1.8 | Publish only public keys to storage | p.5 | `storage/app.py::publish_pubkey` | T-STORE-PUB | | Planned |
-| 1.9 | Private keys in password-encrypted bundle: salted KDF (Argon2id), authenticated enc, versioned params, restrictive file perms | p.5 | `client/crypto/keybundle.py` | T-BUNDLE-01 | | Planned |
-| 1.10 | Never transmit unlock phrase to storage | p.5 | `client/crypto/keybundle.py` (local only) | T-BUNDLE-02 | | Planned |
-| 1.11 | Restart / wrong-profile / wrong-unlock behaviour tested | p.5 | — | T-BUNDLE-03 | | Planned |
-| 1.12 | Display public fingerprints only; pin identities + key versions; stop on unexpected key change | p.5 | `client/crypto/fingerprint.py`, `client/pinning.py` | T-PIN-01 | | Planned |
+| 1.1 | Create accounts: full name, unique login id, role, password + confirm | p.5 | `client/app.py::register`, `client/accounts.py` | T-REG-01 | screenshots/01_register.png | **Met (verified)** · 01_register.png |
+| 1.2 | Roles: Teacher, Exam Controller, Test Controller, Attacker | p.3,5,9 | `client/roles.py` | T-REG-02 | | **Met (verified)** |
+| 1.3 | Teacher + Exam Controller get individual **2048-bit** RSA pairs | p.3,5 | `client/crypto/rsa.py::generate_rsa_keypair(2048)` | T-RSA-GEN | | **Met (verified)** |
+| 1.4 | Teachers also get an **ElGamal** signing pair | p.3,5 | `client/crypto/elgamal.py::generate_elgamal_keypair` | T-EG-GEN | | **Met (verified)** |
+| 1.5 | Test Controller gets deliberately **weak ~48-bit** RSA pair (two 24-bit MR primes), labelled weak in UI | p.9 | `client/crypto/rsa.py::generate_rsa_keypair(48,...)` | T-RSA-WEAK | 05_attacker.png | **Met (verified)** |
+| 1.6 | Attacker has own login, restricted read-only view | p.8,9 | `client/app.py` role guard | T-ATK-AUTH | | **Met (verified)** · T-ATK-* |
+| 1.7 | Keys generated locally, real progress, recoverable enrollment failure | p.5 | `client/app.py::register` | T-REG-03 | | **Met (verified)** |
+| 1.8 | Publish only public keys to storage | p.5 | `storage/app.py::publish_pubkey` | T-STORE-PUB | | **Met (verified)** |
+| 1.9 | Private keys in password-encrypted bundle: salted KDF (Argon2id), authenticated enc, versioned params, restrictive file perms | p.5 | `client/crypto/keybundle.py` | T-BUNDLE-01 | | **Met (verified)** · security_inspection.json |
+| 1.10 | Never transmit unlock phrase to storage | p.5 | `client/crypto/keybundle.py` (local only) | T-BUNDLE-02 | | **Met (verified)** |
+| 1.11 | Restart / wrong-profile / wrong-unlock behaviour tested | p.5 | — | T-BUNDLE-03 | | **Met (verified)** · T-BUNDLE/login |
+| 1.12 | Display public fingerprints only; pin identities + key versions; stop on unexpected key change | p.5 | `client/crypto/fingerprint.py`, `client/pinning.py` | T-PIN-01 | | **Met (verified)** |
 
 ## Task 2 — Teacher dispatch (p.3 task list, p.6 Screen 2)
 
 | # | Requirement | Page | Code path | Test ID | Evidence | Status |
 |---|---|---|---|---|---|---|
-| 2.1 | Select one PDF + one recipient controller (Exam or Test Controller) | p.6 | `client/app.py::dispatch` | T-DISP-01 | screenshots/02_dispatch.png | Planned |
-| 2.2 | Show intended recipient + fingerprint before submission | p.6 | dispatch confirm view | T-DISP-02 | | Planned |
-| 2.3 | Validate content + size locally; documented size cap | p.6 | `client/app.py` size cap | T-DISP-03 | | Planned |
-| 2.4 | Hash exact bytes with hashlib SHA-256 | p.3,6 | `client/crypto/digest.py::sha256_bytes` | T-SHA-KAT | | Planned |
-| 2.5 | Sign the digest with teacher's own ElGamal | p.3,6 | `client/crypto/elgamal.py::sign` | T-EG-SIGN | | Planned |
-| 2.6 | Encrypt doc with fresh random 16-byte AES key + unique GCM nonce (PyCryptodome) | p.3,6 | `client/crypto/aesgcm.py::aes_gcm_encrypt` | T-AES-KAT | | Planned |
-| 2.7 | Wrap AES key with recipient RSA public key: **OAEP** for 2048-bit | p.3,6 | `client/crypto/rsa.py::oaep_wrap` | T-OAEP-01 | | Planned |
+| 2.1 | Select one PDF + one recipient controller (Exam or Test Controller) | p.6 | `client/app.py::dispatch` | T-DISP-01 | screenshots/02_dispatch.png | **Met (verified)** · 02_dispatch.png |
+| 2.2 | Show intended recipient + fingerprint before submission | p.6 | dispatch confirm view | T-DISP-02 | | **Met (verified)** |
+| 2.3 | Validate content + size locally; documented size cap | p.6 | `client/app.py` size cap | T-DISP-03 | | **Met (verified)** |
+| 2.4 | Hash exact bytes with hashlib SHA-256 | p.3,6 | `client/crypto/digest.py::sha256_bytes` | T-SHA-KAT | | **Met (verified)** · T-SHA-KAT |
+| 2.5 | Sign the digest with teacher's own ElGamal | p.3,6 | `client/crypto/elgamal.py::sign` | T-EG-SIGN | | **Met (verified)** · T-EG-SIGN |
+| 2.6 | Encrypt doc with fresh random 16-byte AES key + unique GCM nonce (PyCryptodome) | p.3,6 | `client/crypto/aesgcm.py::aes_gcm_encrypt` | T-AES-KAT | | **Met (verified)** · T-AES-KAT |
+| 2.7 | Wrap AES key with recipient RSA public key: **OAEP** for 2048-bit | p.3,6 | `client/crypto/rsa.py::oaep_wrap` | T-OAEP-01 | | **Met (verified)** · T-OAEP-01 |
 | 2.8 | For ~48-bit Test Controller: **four-block** textbook wrap cᵢ=mᵢ^e mod n; marked weak format | p.9 | `client/crypto/rsa.py::fourblock_wrap` | T-4BLK-01 | wrap **Met (verified)**; dispatch pending |
-| 2.9 | Commit only sealed record to storage; no plaintext endpoint | p.6 | `storage/app.py::put_record` | T-STORE-01 | | Planned |
-| 2.10 | Show actual completion events in order + storage ack + receipt id | p.6 | dispatch receipt view | T-DISP-04 | | Planned |
-| 2.11 | Idempotent retries; prevent double sends | p.6 | `client/app.py` idempotency key | T-DISP-05 | | Planned |
+| 2.9 | Commit only sealed record to storage; no plaintext endpoint | p.6 | `storage/app.py::put_record` | T-STORE-01 | | **Met (verified)** |
+| 2.10 | Show actual completion events in order + storage ack + receipt id | p.6 | dispatch receipt view | T-DISP-04 | | **Met (verified)** · 02_dispatch.png |
+| 2.11 | Idempotent retries; prevent double sends | p.6 | `client/app.py` idempotency key | T-DISP-05 | | **Met (verified)** · T-DISP-05 |
 
 ## Task 3 — Controller register + verify (p.3 task list, p.7 Screen 3)
 
 | # | Requirement | Page | Code path | Test ID | Evidence | Status |
 |---|---|---|---|---|---|---|
-| 3.1 | List only signed-in recipient's records | p.7 | `client/app.py::inbox` + object-level authz | T-VER-01 | screenshots/03_inbox.png | Planned |
-| 3.2 | Auto-verify after local unlock; Pending while processing | p.7 | `client/verify.py` | T-VER-02 | | Planned |
+| 3.1 | List only signed-in recipient's records | p.7 | `client/app.py::inbox` + object-level authz | T-VER-01 | screenshots/03_inbox.png | **Met (verified)** · 03_inbox.png |
+| 3.2 | Auto-verify after local unlock; Pending while processing | p.7 | `client/verify.py` | T-VER-02 | | **Met (verified)** |
 | 3.3 | Unwrap via custom **RSA-CRT**, AES-GCM authenticate+decrypt, recompute digest, compare to signed digest, verify ElGamal with pinned key | p.3,7 | `client/verify.py`, `client/crypto/rsa.py::rsa_crt_decrypt` | T-VER-03, T-CRT-01 | CRT verified; rest pending |
-| 3.4 | Require every check before releasing bytes | p.7 | `client/verify.py` gate | T-VER-04 | | Planned |
-| 3.5 | Integrity/signature failure → Tampered; block preview/download/direct URL | p.7 | `client/verify.py`, route guard | T-TAMPER-01 | screenshots/04_blocked.png | Planned |
-| 3.6 | Locked / Unable-to-verify for missing keys & service errors; never report conn failure as tampering | p.7 | `client/verify.py` error taxonomy | T-VER-05 | | Planned |
-| 3.7 | Revalidate exact record on open; no stale Verified labels | p.7 | `client/verify.py` | T-VER-06 | | Planned |
-| 3.8 | Present verified PDF via safe local viewer or explicit download | p.7 | `client/app.py::open_paper` | T-VER-07 | | Planned |
+| 3.4 | Require every check before releasing bytes | p.7 | `client/verify.py` gate | T-VER-04 | | **Met (verified)** |
+| 3.5 | Integrity/signature failure → Tampered; block preview/download/direct URL | p.7 | `client/verify.py`, route guard | T-TAMPER-01 | screenshots/04_blocked.png | **Met (verified)** · 04_blocked.png |
+| 3.6 | Locked / Unable-to-verify for missing keys & service errors; never report conn failure as tampering | p.7 | `client/verify.py` error taxonomy | T-VER-05 | | **Met (verified)** |
+| 3.7 | Revalidate exact record on open; no stale Verified labels | p.7 | `client/verify.py` | T-VER-06 | | **Met (verified)** |
+| 3.8 | Present verified PDF via safe local viewer or explicit download | p.7 | `client/app.py::open_paper` | T-VER-07 | | **Met (verified)** |
 | 3.9 | Four-block envelope round-trips under normal (non-attack) unwrap so Test Controller opens its own papers | p.9 | `client/crypto/rsa.py::fourblock_unwrap` | T-4BLK-02 | | **Met (verified)** |
 
 ## Task 4 — Attacker view + Semiprime Factorization Complexity Demonstration (pp. 8–11)
 
 | # | Requirement | Page | Code path | Test ID | Evidence | Status |
 |---|---|---|---|---|---|---|
-| 4.1 | Separate Attacker login; dedicated server-side response schema | p.8,9 | `storage/app.py::attacker_feed` | T-ATK-01 | screenshots/05_attacker.png | Planned |
-| 4.2 | Show only public transmission values: encrypted paper (+framing), encrypted AES key (four blocks c₁..c₄ for Test Controller), recipient public key (n,e); locally generated row numbers | p.8,9 | `storage/app.py::attacker_feed` allowlist | T-ATK-02 | | Planned |
-| 4.3 | No names/filenames/signatures/digests/passwords/private material/paths/privileged links | p.8,9 | server-side allowlist | T-ATK-03 (raw response) | | Planned |
-| 4.4 | Accessible expand/collapse for long values | p.9 | `client/templates/attacker.html` | T-ATK-04 | | Planned |
-| 4.5 | Raw response tested, not just rendered page (allowlist server-side) | p.8 | — | T-ATK-03 | | Planned |
-| 4.6 | "Try to break" runs `rsa_complexity_benchmark` against selected record, renders real result | p.9 | `client/app.py::try_break` | T-ATK-05 | | Planned |
-| 4.7 | **Toy key** factored end-to-end: p, q, d, recovered AES key, decrypted synthetic paper, division count, elapsed time — all from the run (3 marks) | p.9,10,11 | `client/rsa_complexity_benchmark.py::factor_toy_semiprime` | T-BENCH-TOY | screenshots/06_break.png | **Engine Met (verified); UI pending** |
-| 4.8 | **Real key** 60-second benchmark: not factored, division count, √n≈2^1024 estimate; hard stop; never blocks UI (1 mark) | p.10,11 | `client/rsa_complexity_benchmark.py::benchmark_2048_semiprime` | T-BENCH-REAL | | **Engine Met (verified); 60s capture pending** |
-| 4.9 | Page 9 comparison table: Target key · n size · Factored? · Result; pending until a real run produces each row | p.9,11 | `client/templates/attacker.html` | T-ATK-06 | screenshots/07_table.png | Planned |
+| 4.1 | Separate Attacker login; dedicated server-side response schema | p.8,9 | `storage/app.py::attacker_feed` | T-ATK-01 | screenshots/05_attacker.png | **Met (verified)** · 05_attacker.png |
+| 4.2 | Show only public transmission values: encrypted paper (+framing), encrypted AES key (four blocks c₁..c₄ for Test Controller), recipient public key (n,e); locally generated row numbers | p.8,9 | `storage/app.py::attacker_feed` allowlist | T-ATK-02 | | **Met (verified)** · T-ATK-02 |
+| 4.3 | No names/filenames/signatures/digests/passwords/private material/paths/privileged links | p.8,9 | server-side allowlist | T-ATK-03 (raw response) | | **Met (verified)** · raw-feed test |
+| 4.4 | Accessible expand/collapse for long values | p.9 | `client/templates/attacker.html` | T-ATK-04 | | **Met (verified)** |
+| 4.5 | Raw response tested, not just rendered page (allowlist server-side) | p.8 | — | T-ATK-03 | | **Met (verified)** · test_attacker_raw_feed_allowlist |
+| 4.6 | "Try to break" runs `rsa_complexity_benchmark` against selected record, renders real result | p.9 | `client/app.py::try_break` | T-ATK-05 | | **Met (verified)** · 06_break.png |
+| 4.7 | **Toy key** factored end-to-end: p, q, d, recovered AES key, decrypted synthetic paper, division count, elapsed time — all from the run (3 marks) | p.9,10,11 | `client/rsa_complexity_benchmark.py::factor_toy_semiprime` | T-BENCH-TOY | screenshots/06_break.png | **Met (verified)** |
+| 4.8 | **Real key** 60-second benchmark: not factored, division count, √n≈2^1024 estimate; hard stop; never blocks UI (1 mark) | p.10,11 | `client/rsa_complexity_benchmark.py::benchmark_2048_semiprime` | T-BENCH-REAL | screenshots/07_table.png | **Met (verified)** |
+| 4.9 | Page 9 comparison table: Target key · n size · Factored? · Result; pending until a real run produces each row | p.9,11 | `client/templates/attacker.html` | T-ATK-06 | screenshots/07_table.png | **Met (verified)** · 07_table.png |
 
 ### Expected Page 9 comparison table (populated only from real runs)
 
@@ -106,7 +106,7 @@ Interface and code 3. Report **10**. (We track coverage; we do **not** predict a
 | # | Requirement | Page | Code path | Test ID | Status |
 |---|---|---|---|---|---|
 | C.1 | Write yourself: RSA (keygen, Miller–Rabin, CRT) | p.3 | `client/crypto/rsa.py`, `numbertheory.py` | T-RSA-* | **Met (verified)** |
-| C.2 | Write yourself: ElGamal signature | p.3 | `client/crypto/elgamal.py` | T-EG-* | Planned |
+| C.2 | Write yourself: ElGamal signature | p.3 | `client/crypto/elgamal.py` | T-EG-* | **Met (verified)** |
 | C.3 | Library allowed: AES (PyCryptodome), SHA-256 (hashlib). DES unnecessary | p.3 | `aesgcm.py`, `digest.py` | T-AES-KAT, T-SHA-KAT | **Met (verified)** |
 | C.4 | e=65537, distinct independently sampled primes, exact 2048-bit modulus, verified exponent, documented MR rounds | p.3 | `rsa.py` | T-RSA-GEN | **Met (verified)** |
 | C.5 | Own Extended Euclidean modular inverse (shared with attack module) | p.10 | `numbertheory.py::mod_inverse` | T-NT-INV | **Met (verified)** |

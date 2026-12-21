@@ -4,64 +4,90 @@ _Living status. Updated each milestone with commands, results, and open items._
 
 ## Environment
 
-- Python: 3.12 venv at `.venv` (project targets Python 3.12).
+- Python: 3.12 venv at `.venv`.
 - Installed (verified): Flask 3.1.3, pycryptodome 4.8.0, argon2-cffi 25.1.0,
-  pytest 9.2.0, requests 2.34.2.
+  pytest 9.2.0, requests 2.34.2. Playwright + pre-installed Chromium for evidence.
 - Run tests: `.venv/bin/python -m pytest -q`
+- Launch demo: `./run_demo.sh` (POSIX) or `./run_demo.ps1` (Windows).
 
-## Milestone progress
+## Milestone progress — ALL COMPLETE
 
 | Milestone | Scope | State |
 |---|---|---|
 | M1  | Requirements matrix, architecture, crypto core (NT/RSA/AES/SHA) | **Done — verified** |
 | M1b | `client/rsa_complexity_benchmark.py` (Task 4 engine) + tests | **Done — verified** |
-| M2  | ElGamal signing, versioned envelope, protocol doc | Next |
-| M3  | Storage + client Flask services, 4 roles/screens, Attacker view | Pending |
-| M4  | Full suite, browser evidence, README, evidence manifest | Pending |
+| M2  | ElGamal signing, versioned envelope, protocol doc | **Done — verified** |
+| M3  | Storage + client Flask services, 4 roles/screens, Attacker view | **Done — verified** |
+| M4  | Full suite, browser evidence, README, evidence manifest | **Done — verified** |
 
-## What runs today (M1 + M1b)
+## Test suite
 
-Command: `.venv/bin/python -m pytest -q` → **21 passed**.
+`.venv/bin/python -m pytest -q` → **48 passed** (last run 18.2 s).
 
-Collected:
-- `tests/test_numbertheory.py` — 6 (egcd/Bezout, mod_inverse, Miller-Rabin KAT, exact-bit prime gen)
-- `tests/test_aesgcm_sha.py`   — 5 (SHA-256 KAT, AES-GCM round trip + 3 tamper branches)
-- `tests/test_rsa.py`          — 7 (2048 keygen shape, CRT==plain RSA, OAEP incl. leading-zero, weak-key shape, four-block round trip)
-- `tests/test_benchmark.py`    — 3 (toy key broken end to end; 2048 benchmark stops at bound; cooperative cancel)
+| File | Tests | Covers |
+|---|---|---|
+| test_numbertheory.py | 6 | egcd/Bezout, mod_inverse, Miller-Rabin KAT, exact-bit prime gen |
+| test_aesgcm_sha.py | 5 | SHA-256 KAT, AES-GCM round trip + 3 tamper branches |
+| test_rsa.py | 7 | 2048 keygen, CRT==plain RSA, OAEP (incl. leading-zero), weak key, four-block |
+| test_elgamal.py | 7 | safe-prime check, sign/verify, range/forgery, fresh nonce |
+| test_envelope.py | 9 | OAEP + four-block envelopes, tamper/AAD/wrong-key/version branches |
+| test_benchmark.py | 3 | toy-key break end to end; 2048 benchmark stop; cooperative cancel |
+| test_integration.py | 11 | live 4-role round trip, role isolation, tamper, raw attacker allowlist, Task-4 break + real benchmark |
 
-### Task 4 real-run sample (captured 2026-12-21, source = fresh keys each run)
+## Task 4 — Semiprime Factorization Complexity Demonstration (captured evidence)
 
-Toy key break (`factor_toy_semiprime`), one real run:
-- n = 135462519361577 (47-bit sample that run; keygen now enforces exact 48-bit n)
-- p = 10706723, q = 12652099, p·q == n ✓
-- d recovered == real private exponent ✓
-- recovered AES key == key the teacher sent ✓
-- decrypted synthetic paper == original bytes ✓
-- trial divisions = 5,353,361 · factor time ≈ 0.27 s · total ≈ 0.27 s
+All figures from actual runs. Captured at source revision in
+`evidence/manifest.json`.
+
+**Toy key broken end to end (3 marks)** — `evidence/screenshots/06_break.png`
+- n = 48-bit; p = 11669159, q = 12889237, p·q == n ✓
+- d = 124305649722209 (equals the real private exponent)
+- recovered AES key = f460c43138c6daa117f0035f2dc6de46 (equals the key sent)
+- paper decrypted = yes (2076 bytes), downloadable
+- trial divisions = 5,834,579 · factor ≈ 0.29 s (one run; fresh keys each run)
 - Page-9 row: Test key · 48 bits · Yes, in seconds · **Broken**
 
-Real-key benchmark (`benchmark_2048_semiprime`, 3 s demo bound):
-- 2048-bit n, factored = False, stopped_at_limit = True
-- ~7.5M divisions in the window, estimate = √n ≈ 2^1024 divisions
+**Real key resists 60 s (1 mark)** — `evidence/screenshots/07_table.png`
+- 2048-bit n, factored = False, stopped at 60 s
+- 149,150,000 trial divisions in 60.01 s; estimate √n ≈ 2^1024 divisions
 - Page-9 row: Real key · 2048 bits · No, stopped at 60 s · **Secure**
 
-> These figures come from actual code runs. Full-timing 60 s evidence and
-> screenshots are captured in M3/M4 once the Attacker screen is wired.
+**Attacker role + screen (1 mark)** — `evidence/screenshots/05_attacker.png`
+- read-only; server-side allowlist verified on the RAW response
+  (`tests/test_integration.py::test_attacker_raw_feed_allowlist`).
 
-## Honest gap list (not yet done)
+## Security inspection — `evidence/security_inspection.json`
 
-- ElGamal sign/verify (M2).
-- Versioned envelope encode/decode + `docs/protocol.md` (M2).
-- Key bundle (Argon2id) + fingerprint + pinning store (M3).
-- Storage Flask service, client Flask app, all four screens, Attacker feed + raw
-  allowlist, "Try to break" wiring, live comparison table (M3).
-- PowerShell + POSIX launchers (M3).
-- Browser screenshots at 1440×900 / 1024×768 / 390×844, evidence/manifest.json,
-  README + demo script + 12 viva questions (M4).
-- 60-second real-key benchmark captured at the full bound with evidence (M4).
+- Storage DB plaintext markers: **NONE** (records hold only sealed ciphertext).
+- Account secrets: **Argon2id** hashes.
+- Private-key bundle: AES-128-GCM under Argon2id; file mode **0600**; no plaintext
+  key material.
+- Logs: no secrets.
+- Limits: static inspection only; plaintext legitimately lives in client process
+  memory while a paper is open (same-machine isolation is the trust boundary).
+
+## Evidence index
+
+- `evidence/manifest.json` — tests + screenshots → command, env, source hash,
+  timestamp, observed result, file path.
+- `evidence/screenshots/` — 01 register, 02 dispatch, 03 inbox, 04 blocked,
+  05 attacker, 06 break, 07 table, + responsive (tablet/mobile) inbox & attacker.
+- `evidence/security_inspection.json` — plaintext/secret scan.
+
+## Honest gap list (remaining / out of scope for Prompt 1)
+
+- The academic **report PDF** is Prompt 2 (not built here).
+- The real-key benchmark evidence was captured at the full 60 s bound once; the
+  automated test uses a 2 s bound (`SECUREEXAM_REAL_BENCH_SECONDS`) to keep CI
+  fast — it asserts the stop behaviour and result shape, never a specific time.
+- Hand-written crypto is educational and not constant-time (side channels out of
+  scope, documented).
+- No independent security audit (teaching project).
 
 ## Known decisions
 
 - OAEP layered on PyCryptodome (RFC 8017 compliance is a framework concern);
   keygen, CRT, number theory, ElGamal are hand-written.
 - Weak key modulus forced to exactly 48 bits so the Page 9 "48 bits" label is literal.
+- Storage auth uses a random per-account secret kept inside the client's encrypted
+  bundle (never the passphrase), so "never transmit the unlock phrase" holds.
