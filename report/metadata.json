@@ -1,0 +1,27 @@
+{
+  "title": "SecureExam: Confidential Dispatch of Examination Papers with Classical Cryptography",
+  "subtitle": "A hybrid AES-RSA system with ElGamal signatures and an educational semiprime-factorization security evaluation",
+  "student": {
+    "name": "Md Rafiu Islam",
+    "id": "22235103540",
+    "intake": "51",
+    "section": "13",
+    "department": "Department of Computer Science and Engineering",
+    "university": "Bangladesh University of Business and Technology (BUBT)"
+  },
+  "course": {
+    "title": "Cryptography Lab",
+    "code": "TODO — fill in course code",
+    "instructor": "TODO — fill in instructor name",
+    "semester": "TODO — fill in semester/term"
+  },
+  "submission": {
+    "type": "Individual project",
+    "date": "TODO — fill in submission date",
+    "source_revision": "auto-filled from evidence/manifest.json at build time"
+  },
+  "declaration": {
+    "ai_assistance": "This project, including the application, the client/rsa_complexity_benchmark.py security-evaluation module, and this report, was produced with AI assistance (Claude Code). All cryptographic figures reported here were obtained from actual executions of the student's code; none were fabricated. The work and its evidence were reviewed by the student.",
+    "integrity": "All identities, keys and question papers used are synthetic. No real examination material or real cryptographic key was used at any point."
+  }
+}

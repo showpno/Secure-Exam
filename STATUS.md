@@ -74,9 +74,20 @@ All figures from actual runs. Captured at source revision in
   05 attacker, 06 break, 07 table, + responsive (tablet/mobile) inbox & attacker.
 - `evidence/security_inspection.json` — plaintext/secret scan.
 
+## Report (Prompt 2)
+
+- `report/SecureExam_Report.pdf` — 23-page A4 academic report (allowed range
+  20–30), built with ReportLab (no LaTeX). Every measured figure comes from the
+  live runs in `evidence/manifest.json` (48-bit p/q/d, recovered AES key,
+  5,834,579 divisions in 0.29 s; 2048-bit 149,150,000 divisions in 60.01 s,
+  √n ≈ 2^1024 estimate explicitly labelled). The Page-9 comparison table is
+  reproduced verbatim. All 11 screenshots and 5 vector diagrams are embedded.
+- Rebuild: `.venv/bin/python report/prepare_figures.py && .venv/bin/python report/build_report.py`
+- Editable cover/course fields live in `report/metadata.json` (course code,
+  instructor, semester and date are left as `TODO` for the student to fill in).
+
 ## Honest gap list (remaining / out of scope for Prompt 1)
 
-- The academic **report PDF** is Prompt 2 (not built here).
 - The real-key benchmark evidence was captured at the full 60 s bound once; the
   automated test uses a 2 s bound (`SECUREEXAM_REAL_BENCH_SECONDS`) to keep CI
   fast — it asserts the stop behaviour and result shape, never a specific time.
