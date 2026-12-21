@@ -1,12 +1,12 @@
 {
   "project": "SecureExam",
-  "generated_at": "2026-12-21T18:42:57.009558+00:00",
-  "source_revision": "2683ac8f17e649b5e9e9c30dc89315524143a5c9",
+  "generated_at": "2026-12-21T19:37:01.451068+00:00",
+  "source_revision": "a6c21058837e5cdd59704322f7095794f74f1df3",
   "environment": {
     "python": "3.12.3",
     "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
     "dependencies_file": "requirements.txt",
-    "dependencies_sha": "sha256:4ce55ca37ab6b23657da5b4844e641f7164341605ead0193c8517de2d3abfcaa"
+    "dependencies_sha": "sha256:90044ee02c1a8addecad00e71ac9f4b2edaa3d2bfe049c224f3cec122786948f"
   },
   "note": "All figures in Task-4 evidence come from actual runs of client/rsa_complexity_benchmark.py. Nothing is fabricated, hard-coded, simulated, or estimated in place of a measurement, except the explicitly-labelled asymptotic sqrt(n) ~= 2^1024 estimate. All identities and papers are synthetic.",
   "test_suite": {
@@ -139,7 +139,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "390x844",
       "device_scale_factor": 2,
-      "sha": "sha256:2e861f313f4a4647bd4bcc8c77d253eac88430eb81805f0824df4df761d867e9",
+      "sha": "sha256:7d9f20d2ec52aa5636ecc06c79a6ca34bb89ed3ca52caf8e80f84d25dd5b25e5",
       "captured": true
     },
     {
