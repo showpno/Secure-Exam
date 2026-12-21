@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Account created{% endblock %}
+{% block content %}
+<p class="eyebrow">Screen 1 · result</p>
+<h1>Account created</h1>
+<div class="panel receipt">
+  <div class="kv">
+    <span class="label">Login</span><span class="mono">{{ login }}</span>
+    <span class="label">Role</span><span>{{ role_labels[role] }}</span>
+    {% if rsa_fpr %}<span class="label">RSA fingerprint</span><span class="mono">{{ rsa_fpr }}</span>{% endif %}
+    {% if eg_fpr %}<span class="label">ElGamal fingerprint</span><span class="mono">{{ eg_fpr }}</span>{% endif %}
+  </div>
+  <hr class="hr">
+  {% for text, ok in steps %}
+  <div class="step"><span class="k"><span class="check">✓</span>{{ text }}</span></div>
+  {% endfor %}
+</div>
+{% if enroll_error %}
+<div class="error-box" role="alert">{{ enroll_error }}</div>
+{% endif %}
+<div class="panel">
+  <p class="eyebrow" style="margin-top:0">Keep your bundle safe</p>
+  <p class="help">Your private keys live only in the local encrypted bundle. If you
+  lose it or forget the passphrase, the keys cannot be recovered and papers sent to
+  you cannot be opened. Back up the profile directory to keep a copy.</p>
+  <p style="margin-top:14px"><a class="btn" href="{{ url_for('login') }}">Continue to sign in</a></p>
+</div>
+{% endblock %}

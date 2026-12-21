@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Verified paper{% endblock %}
+{% block content %}
+<p class="eyebrow">Screen 3 · verified</p>
+<h1>{{ filename }}</h1>
+<p><span class="pill verified">Verified</span></p>
+<div class="panel">
+  <p>This paper passed every check: AES-GCM authentication, SHA-256 digest match,
+  and a valid ElGamal signature from the pinned sender.</p>
+  <div class="kv">
+    <span class="label">Record</span><span class="mono">{{ record_id }}</span>
+    <span class="label">Size</span><span class="mono">{{ size }} bytes</span>
+    <span class="label">SHA-256</span><span class="mono">{{ digest }}</span>
+  </div>
+  <div class="row-actions">
+    <a class="btn" href="{{ url_for('download_paper', record_id=record_id) }}">Download verified PDF</a>
+    <a class="btn secondary" href="{{ url_for('inbox') }}">Back to inbox</a>
+  </div>
+  <p class="help" style="margin-top:12px">A valid signature proves authorship and
+  integrity; it does not make PDF contents inherently safe to open. Review in a
+  safe viewer.</p>
+</div>
+{% endblock %}

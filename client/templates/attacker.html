@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Attacker view{% endblock %}
+{% block content %}
+<p class="eyebrow">Screen 4 · security evaluation</p>
+<h1>Attacker — intercepted transmissions</h1>
+<p class="lead">This read-only view shows only what the teacher sent, exactly as
+intercepted: the encrypted paper and its public framing, the encrypted AES key,
+and the recipient's public key (n, e). No names, filenames, signatures, digests
+or private material. Using only these values, try to recover the paper.</p>
+
+{% for row in feed %}
+<div class="panel" data-row="{{ row.row }}">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+    <h2 style="margin:0">Intercept #{{ row.row }}
+      {% if row.is_weak_test_key %}<span class="pill weak">Weak test key</span>
+      {% else %}<span class="pill secure">Real key</span>{% endif %}
+    </h2>
+    <span class="refnum">n = {{ row.recipient_public_key.n_bits }} bits · e = {{ row.recipient_public_key.e }}</span>
+  </div>
+  <div class="kv" style="margin-top:12px">
+    <span class="label">Recipient public key</span>
+    <span class="mono">n ({{ row.recipient_public_key.n_bits }} bits), e = {{ row.recipient_public_key.e }}</span>
+    <span class="label">Algorithm</span><span class="mono">{{ row.alg }}</span>
+  </div>
+
+  <details class="long">
+    <summary>Encrypted paper (nonce · ciphertext · tag)</summary>
+    <pre>{{ row.encrypted_paper.framed_hex }}</pre>
+  </details>
+  {% if row.is_weak_test_key %}
+  <details class="long">
+    <summary>Encrypted AES key — four blocks c₁..c₄</summary>
+    <pre>{% for b in row.encrypted_key_blocks %}c{{ loop.index }} = {{ b }}
+{% endfor %}</pre>
+  </details>
+  {% else %}
+  <details class="long">
+    <summary>Encrypted AES key (RSA-OAEP)</summary>
+    <pre>{{ row.encrypted_aes_key_hex }}</pre>
+  </details>
+  {% endif %}
+  <details class="long">
+    <summary>Recipient public modulus n</summary>
+    <pre>{{ row.recipient_public_key.n }}</pre>
+  </details>
+
+  <div class="row-actions">
+    <button class="btn danger try-break" data-row="{{ row.row }}"
+            data-weak="{{ '1' if row.is_weak_test_key else '0' }}">Try to break</button>
+  </div>
+  <div class="benchmarking" data-for="{{ row.row }}">
+    <span class="spinner" aria-hidden="true"></span>
+    <span class="bench-msg">Running the attack…</span>
+  </div>
+  <div class="break-result" data-for="{{ row.row }}" aria-live="polite"></div>
+</div>
+{% else %}
+<div class="panel"><p class="help">No transmissions intercepted yet. Have a teacher
+dispatch a paper to a controller.</p></div>
+{% endfor %}
+
+<h2>Comparison</h2>
+<p class="help">Populated only from real attack runs. Rows stay pending until their
+run has actually produced an outcome.</p>
+<div class="panel">
+  <table id="comparison">
+    <thead><tr><th>Target key</th><th>n size</th><th>Factored?</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr data-target="Test key"><td>Test key</td><td class="c-nsize">—</td>
+          <td class="c-factored"><span class="pill pending">Pending</span></td>
+          <td class="c-result">—</td></tr>
+      <tr data-target="Real key"><td>Real key</td><td class="c-nsize">—</td>
+          <td class="c-factored"><span class="pill pending">Pending</span></td>
+          <td class="c-result">—</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/attacker.js') }}"
+        data-csrf="{{ csrf_token }}"></script>
+{% endblock %}

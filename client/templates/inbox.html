@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Received papers{% endblock %}
+{% block content %}
+<p class="eyebrow">Screen 3</p>
+<h1>Received papers</h1>
+<p class="lead">Every paper sent to you, verified automatically after local unlock.
+A paper is released only when the AES-GCM tag, the recomputed SHA-256 digest and
+the ElGamal signature all check out against the pinned sender key.</p>
+<div class="panel">
+  <table>
+    <thead><tr><th>Paper (record)</th><th>From</th><th>Format</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="mono">{{ r.record_id }}</td>
+        <td>{{ r.sender }}</td>
+        <td class="mono">{{ r.alg }}</td>
+        <td>
+          {% if r.status == 'Verified' %}<span class="pill verified">Verified</span>
+          {% elif r.status == 'Tampered' %}<span class="pill tampered">Tampered</span>
+          {% elif r.status == 'Locked' %}<span class="pill locked">Locked</span>
+          {% else %}<span class="pill unable">{{ r.status }}</span>{% endif %}
+        </td>
+        <td>
+          {% if r.status == 'Verified' %}
+            <a class="btn secondary" href="{{ url_for('open_paper', record_id=r.record_id) }}">Open verified paper</a>
+          {% else %}
+            <span class="help">Blocked</span>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="help">No papers received yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

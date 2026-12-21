@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Dispatch a paper{% endblock %}
+{% block content %}
+<p class="eyebrow">Screen 2</p>
+<h1>Dispatch a question paper</h1>
+<p class="lead">Select a PDF and a recipient controller. The paper is hashed,
+signed, encrypted, and the AES key wrapped to the recipient — only the sealed
+envelope is stored.</p>
+<div class="grid-2">
+  <div class="panel">
+    <form method="post" action="{{ url_for('teacher_dispatch_post') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="dispatch_nonce" value="{{ dispatch_nonce }}">
+      <label for="recipient">Send to</label>
+      <select id="recipient" name="recipient" required>
+        {% for c in controllers %}
+        <option value="{{ c.login }}">
+          {{ c.login }} — {{ role_labels[c.role] }} · fpr {{ c.rsa_fpr }}
+        </option>
+        {% else %}
+        <option value="" disabled selected>No controllers registered yet</option>
+        {% endfor %}
+      </select>
+      <p class="help">The recipient and their key fingerprint are shown above before you send.</p>
+      <label for="pdf">Question paper (PDF, optional — a synthetic sample is used if empty)</label>
+      <input id="pdf" name="pdf" type="file" accept="application/pdf">
+      <p class="help">Validated locally; max {{ (5) }} MiB. Content never leaves this machine in the clear.</p>
+      <p style="margin-top:18px">
+        <button class="btn" type="submit" {% if not controllers %}disabled{% endif %}>Seal and send</button>
+      </p>
+    </form>
+  </div>
+
+  <div class="panel receipt" aria-live="polite">
+    <p class="eyebrow" style="margin-top:0">Dispatch receipt</p>
+    {% if receipt %}
+    <div class="kv">
+      <span class="label">Recipient</span><span class="mono">{{ receipt.recipient }}</span>
+      <span class="label">Fingerprint</span><span class="mono">{{ receipt.recipient_fpr }}</span>
+      <span class="label">File</span><span class="mono">{{ receipt.filename }}</span>
+      <span class="label">Format</span><span class="mono">{{ receipt.alg }}</span>
+    </div>
+    <hr class="hr">
+    {% for text, val in receipt.steps %}
+    <div class="step"><span class="k"><span class="check">✓</span>{{ text }}</span><span class="v">{{ val }}</span></div>
+    {% endfor %}
+    <hr class="hr">
+    <div class="kv">
+      <span class="label">Record ID</span><span class="mono">{{ receipt.record_id }}</span>
+      <span class="label">Receipt ID</span><span class="mono">{{ receipt.receipt_id }}</span>
+    </div>
+    <p class="pill secure" style="margin-top:10px">Uploaded. Only the encrypted paper is stored.</p>
+    {% else %}
+    <p class="help">Each cryptographic step appears here as it runs, with real values
+    from the actual dispatch.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,611 @@
+"""
+client/app.py — SecureExam local client (loopback, port 5001).
+
+The only place plaintext PDFs and unlocked private keys live. Implements the four
+screens: Register, Teacher dispatch, Controller inbox/verify, Attacker view.
+
+Security posture: loopback bind; Host/Origin allowlist; opaque server-side
+sessions (random id cookie -> in-memory store) with logout invalidation; CSRF
+token on every state-changing form; restrictive CSP; Cache-Control: no-store;
+debug off. Plaintext is held in memory only; no temp files, no plaintext previews
+written to disk, no logging of secrets.
+"""
+
+from __future__ import annotations
+
+import io
+import os
+import secrets as pysecrets
+import threading
+import time
+import uuid
+
+import requests
+from flask import (
+    Flask, request, session, redirect, url_for, render_template,
+    abort, jsonify, Response, g, flash,
+)
+
+from .crypto.rsa import generate_rsa_keypair
+from .crypto.elgamal import generate_elgamal_keypair
+from .crypto.aesgcm import new_aes_key
+from .crypto.keybundle import create_bundle, open_bundle, bundle_exists, BundleError
+from .crypto.fingerprint import rsa_fingerprint, elgamal_fingerprint, key_id
+from .envelope import seal_paper, open_record, SealedRecord, TamperError, VerifyError
+from .keys import (
+    rsa_priv_to_dict, rsa_priv_from_dict, rsa_pub_from_dict,
+    eg_priv_to_dict, eg_priv_from_dict, eg_pub_from_dict,
+)
+from .rsa_complexity_benchmark import factor_toy_semiprime, benchmark_2048_semiprime
+
+CLIENT_PORT = int(os.environ.get("SECUREEXAM_CLIENT_PORT", "5001"))
+STORAGE_PORT = int(os.environ.get("SECUREEXAM_STORAGE_PORT", "5002"))
+STORAGE_URL = os.environ.get("SECUREEXAM_STORAGE_URL", f"http://127.0.0.1:{STORAGE_PORT}")
+PROFILES_DIR = os.environ.get(
+    "SECUREEXAM_PROFILES", os.path.join(os.path.dirname(__file__), "profiles")
+)
+MAX_PDF_BYTES = int(os.environ.get("SECUREEXAM_MAX_PDF", str(5 * 1024 * 1024)))  # 5 MiB cap
+# Demo uses the assignment's 60 s bound; tests/evidence may shorten it via env.
+REAL_BENCH_SECONDS = float(os.environ.get("SECUREEXAM_REAL_BENCH_SECONDS", "60"))
+
+ALLOWED_HOSTS = {f"127.0.0.1:{CLIENT_PORT}", f"localhost:{CLIENT_PORT}"}
+ALLOWED_ORIGINS = {f"http://127.0.0.1:{CLIENT_PORT}", f"http://localhost:{CLIENT_PORT}"}
+
+ROLE_LABELS = {
+    "teacher": "Teacher",
+    "exam_controller": "Exam Controller",
+    "test_controller": "Test Controller",
+    "attacker": "Attacker",
+}
+
+# ---- in-memory server-side session store (opaque id in cookie) ----
+_STORE: dict[str, dict] = {}
+# ---- attacker job registry: job_id -> dict(status, result,...) ----
+_JOBS: dict[str, dict] = {}
+_JOBS_LOCK = threading.Lock()
+
+
+def _profile_dir(login: str) -> str:
+    safe = "".join(ch for ch in login if ch.isalnum() or ch in "-_.")
+    return os.path.join(PROFILES_DIR, safe)
+
+
+def _bundle_path(login: str) -> str:
+    return os.path.join(_profile_dir(login), "bundle.json")
+
+
+def _storage(method: str, path: str, token: str | None = None, **kw):
+    headers = kw.pop("headers", {})
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    headers["Origin"] = f"http://127.0.0.1:{CLIENT_PORT}"
+    return requests.request(method, STORAGE_URL + path, headers=headers, timeout=10, **kw)
+
+
+def create_app() -> Flask:
+    app = Flask(__name__, template_folder="templates", static_folder="static")
+    app.secret_key = os.environ.get("SECUREEXAM_CLIENT_KEY") or pysecrets.token_hex(32)
+    os.makedirs(PROFILES_DIR, exist_ok=True)
+
+    # ---------- request guards + headers ----------
+    @app.before_request
+    def _guard():
+        host = request.headers.get("Host", "")
+        if host and host not in ALLOWED_HOSTS and not host.startswith("127.0.0.1") and not host.startswith("localhost"):
+            abort(400, "bad host")
+        if request.method == "POST":
+            origin = request.headers.get("Origin")
+            if origin is not None and origin not in ALLOWED_ORIGINS:
+                abort(403, "bad origin")
+            # CSRF: double-submit token
+            form_tok = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
+            if not form_tok or form_tok != session.get("csrf_token"):
+                abort(400, "bad csrf token")
+        # bind current server-side session
+        sid = session.get("sid")
+        g.sess = _STORE.get(sid) if sid else None
+
+    @app.after_request
+    def _headers(resp):
+        resp.headers["Cache-Control"] = "no-store"
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["X-Frame-Options"] = "DENY"
+        resp.headers["Referrer-Policy"] = "no-referrer"
+        resp.headers["Content-Security-Policy"] = (
+            "default-src 'none'; img-src 'self' data:; style-src 'self'; "
+            "script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'"
+        )
+        return resp
+
+    @app.context_processor
+    def _inject():
+        if "csrf_token" not in session:
+            session["csrf_token"] = pysecrets.token_hex(16)
+        return {
+            "csrf_token": session["csrf_token"],
+            "sess": g.get("sess"),
+            "role_labels": ROLE_LABELS,
+        }
+
+    def _login_session(login, role, full_name, token, payload):
+        sid = pysecrets.token_urlsafe(24)
+        _STORE[sid] = {
+            "login": login, "role": role, "full_name": full_name,
+            "token": token, "payload": payload, "pins": {},
+            "created": time.time(),
+        }
+        session["sid"] = sid
+        session["csrf_token"] = pysecrets.token_hex(16)
+
+    def _require(role=None):
+        s = g.get("sess")
+        if not s:
+            abort(401)
+        if role and s["role"] != role:
+            abort(403)
+        return s
+
+    # ---------- home ----------
+    @app.get("/")
+    def home():
+        s = g.get("sess")
+        if not s:
+            return redirect(url_for("login"))
+        return redirect(url_for("role_home"))
+
+    @app.get("/home")
+    def role_home():
+        s = _require()
+        role = s["role"]
+        if role == "teacher":
+            return redirect(url_for("teacher_dispatch"))
+        if role in ("exam_controller", "test_controller"):
+            return redirect(url_for("inbox"))
+        if role == "attacker":
+            return redirect(url_for("attacker"))
+        abort(403)
+
+    # ---------- registration ----------
+    @app.get("/register")
+    def register_form():
+        return render_template("register.html", error=None)
+
+    @app.post("/register")
+    def register():
+        full_name = (request.form.get("full_name") or "").strip()
+        login = (request.form.get("login") or "").strip()
+        role = (request.form.get("role") or "").strip()
+        password = request.form.get("password") or ""
+        confirm = request.form.get("confirm") or ""
+        err = None
+        if not full_name or not login or role not in ROLE_LABELS:
+            err = "Please provide a full name, a login, and a valid role."
+        elif len(password) < 8:
+            err = "Password must be at least 8 characters."
+        elif password != confirm:
+            err = "Passwords do not match."
+        elif bundle_exists(_bundle_path(login)):
+            err = "That login already has a local key bundle on this machine."
+        if err:
+            return render_template("register.html", error=err), 400
+
+        # Generate keys locally (real work; sizes per role).
+        steps = []
+        rsa_priv = eg_priv = None
+        if role in ("teacher", "exam_controller"):
+            rsa_priv = generate_rsa_keypair(2048)
+            steps.append(("RSA key pair generated (2048-bit, primes checked with Miller-Rabin)", True))
+        elif role == "test_controller":
+            rsa_priv = generate_rsa_keypair(48, prime_bits=24)
+            steps.append(("WEAK RSA key pair generated (48-bit, for the security evaluation only)", True))
+        if role == "teacher":
+            eg_priv = generate_elgamal_keypair()
+            steps.append(("ElGamal signing key pair generated", True))
+        if role == "attacker":
+            steps.append(("Attacker account (no keys needed; read-only interception view)", True))
+
+        storage_secret = pysecrets.token_urlsafe(32)
+        payload = {"full_name": full_name, "login": login, "role": role,
+                   "storage_secret": storage_secret}
+        rsa_pub = eg_pub = None
+        rsa_fpr = eg_fpr = None
+        if rsa_priv is not None:
+            payload["rsa_priv"] = rsa_priv_to_dict(rsa_priv)
+            rsa_pub = rsa_priv.public()
+            rsa_fpr = rsa_fingerprint(rsa_pub)
+        if eg_priv is not None:
+            payload["eg_priv"] = eg_priv_to_dict(eg_priv)
+            eg_pub = eg_priv.public()
+            eg_fpr = elgamal_fingerprint(eg_pub)
+
+        # Write the local encrypted bundle FIRST so keys are never lost even if
+        # enrollment with storage fails (recoverable enrollment state).
+        try:
+            create_bundle(_bundle_path(login), password, payload)
+        except BundleError as exc:
+            return render_template("register.html", error=f"Could not create key bundle: {exc}"), 500
+
+        reg_body = {"login": login, "role": role, "storage_secret": storage_secret,
+                    "rsa_fpr": rsa_fpr, "eg_fpr": eg_fpr}
+        if rsa_pub is not None:
+            reg_body["rsa_pub"] = {"n": str(rsa_pub.n), "e": str(rsa_pub.e)}
+        if eg_pub is not None:
+            reg_body["eg_pub"] = {"p": str(eg_pub.params.p), "g": str(eg_pub.params.g), "y": str(eg_pub.y)}
+        try:
+            r = _storage("POST", "/register", json=reg_body)
+        except requests.RequestException:
+            return render_template(
+                "register_done.html", login=login, role=role, steps=steps,
+                rsa_fpr=rsa_fpr, eg_fpr=eg_fpr,
+                enroll_error="Storage service unreachable. Your keys are saved locally; "
+                             "start the storage service and log in to finish enrollment."), 200
+        if r.status_code == 409:
+            return render_template("register.html", error="That login is already registered on the server."), 409
+        if r.status_code >= 400:
+            return render_template(
+                "register_done.html", login=login, role=role, steps=steps,
+                rsa_fpr=rsa_fpr, eg_fpr=eg_fpr,
+                enroll_error=f"Enrollment failed ({r.status_code}). Keys saved locally; retry by logging in."), 200
+        return render_template("register_done.html", login=login, role=role, steps=steps,
+                               rsa_fpr=rsa_fpr, eg_fpr=eg_fpr, enroll_error=None)
+
+    # ---------- login / logout ----------
+    @app.get("/login")
+    def login():
+        if "csrf_token" not in session:
+            session["csrf_token"] = pysecrets.token_hex(16)
+        return render_template("login.html", error=None)
+
+    @app.post("/login")
+    def login_post():
+        login_id = (request.form.get("login") or "").strip()
+        password = request.form.get("password") or ""
+        if not bundle_exists(_bundle_path(login_id)):
+            return render_template("login.html", error="No local key bundle for that login on this machine."), 400
+        try:
+            payload = open_bundle(_bundle_path(login_id), password)
+        except BundleError:
+            return render_template("login.html", error="Wrong password or corrupted bundle."), 401
+        role = payload["role"]
+        # Authenticate to storage with the bundle-held storage secret (NOT the passphrase).
+        try:
+            r = _storage("POST", "/auth", json={"login": login_id, "storage_secret": payload["storage_secret"]})
+        except requests.RequestException:
+            return render_template("login.html", error="Storage service unreachable."), 503
+        if r.status_code == 429:
+            return render_template("login.html", error="Too many attempts. Please wait a minute."), 429
+        if r.status_code >= 400:
+            return render_template("login.html", error="Server rejected the credentials."), 401
+        token = r.json()["token"]
+        _login_session(login_id, role, payload.get("full_name", login_id), token, payload)
+        return redirect(url_for("role_home"))
+
+    @app.post("/logout")
+    def logout():
+        s = g.get("sess")
+        if s:
+            try:
+                _storage("POST", "/logout", token=s["token"])
+            except requests.RequestException:
+                pass
+            sid = session.get("sid")
+            _STORE.pop(sid, None)
+        session.clear()
+        return redirect(url_for("login"))
+
+    # ---------- pinning helper ----------
+    def _pinned_pubkey(s, login):
+        """Fetch a sender's public key, pinning it on first sight; stop on change."""
+        r = _storage("GET", f"/pubkey/{login}", token=s["token"])
+        if r.status_code != 200:
+            raise VerifyError("public key unavailable")
+        data = r.json()
+        fpr = (data.get("rsa_fpr"), data.get("eg_fpr"), data.get("key_version"))
+        pinned = s["pins"].get(login)
+        if pinned is None:
+            s["pins"][login] = fpr
+        elif pinned != fpr:
+            raise VerifyError("pinned key changed unexpectedly for " + login)
+        return data
+
+    # ---------- teacher dispatch ----------
+    @app.get("/teacher/dispatch")
+    def teacher_dispatch():
+        s = _require("teacher")
+        try:
+            dr = _storage("GET", "/directory", token=s["token"]).json()
+        except requests.RequestException:
+            dr = {"entries": []}
+        controllers = [e for e in dr.get("entries", [])
+                       if e["role"] in ("exam_controller", "test_controller")]
+        # fresh idempotency token to prevent double-send
+        session["dispatch_nonce"] = pysecrets.token_hex(8)
+        return render_template("teacher.html", controllers=controllers,
+                               dispatch_nonce=session["dispatch_nonce"], receipt=None)
+
+    @app.post("/teacher/dispatch")
+    def teacher_dispatch_post():
+        s = _require("teacher")
+        recipient = (request.form.get("recipient") or "").strip()
+        nonce = request.form.get("dispatch_nonce") or ""
+        if nonce != session.get("dispatch_nonce"):
+            abort(400, "stale or duplicate submission")
+        session.pop("dispatch_nonce", None)  # consume: idempotent, no double send
+
+        # Read the PDF bytes (uploaded, or a built-in synthetic sample).
+        up = request.files.get("pdf")
+        if up and up.filename:
+            pdf_bytes = up.read(MAX_PDF_BYTES + 1)
+            filename = os.path.basename(up.filename)
+        else:
+            filename = "SYNTHETIC_sample.pdf"
+            pdf_bytes = _synthetic_pdf(s["full_name"], recipient)
+        if len(pdf_bytes) == 0:
+            abort(400, "empty file")
+        if len(pdf_bytes) > MAX_PDF_BYTES:
+            abort(413, f"file exceeds {MAX_PDF_BYTES} byte cap")
+        if pdf_bytes[:5] != b"%PDF-":
+            # content validation: accept only PDF framing (synthetic ones qualify)
+            abort(400, "not a PDF (must start with %PDF-)")
+
+        # fetch + pin recipient key
+        try:
+            recip = _pinned_pubkey(s, recipient)
+        except VerifyError as exc:
+            abort(400, str(exc))
+        rsa_pub = rsa_pub_from_dict(recip["rsa"])
+
+        teacher_eg = eg_priv_from_dict(s["payload"]["eg_priv"])
+        teacher_rsa_pub = rsa_pub_from_dict({"n": rsa_priv_from_dict(s["payload"]["rsa_priv"]).n,
+                                             "e": rsa_priv_from_dict(s["payload"]["rsa_priv"]).e})
+        sender_key_id = key_id("eg", teacher_eg.public().params.p, teacher_eg.public().y)
+        recipient_key_id = key_id("rsa", rsa_pub.n, rsa_pub.e)
+        record_id = "rec-" + uuid.uuid4().hex[:12]
+        aes_key = new_aes_key()
+
+        from .crypto.digest import sha256_hex
+        receipt = {"record_id": record_id, "recipient": recipient,
+                   "recipient_label": ROLE_LABELS[recip["role"]] if "role" in recip else recipient,
+                   "recipient_fpr": recip.get("rsa_fpr"), "filename": filename,
+                   "steps": []}
+        receipt["steps"].append(("SHA-256 digest computed", sha256_hex(pdf_bytes)[:12] + "…"))
+
+        sealed = seal_paper(
+            record_id=record_id, filename=filename, pdf_bytes=pdf_bytes, aes_key=aes_key,
+            teacher_eg_priv=teacher_eg, sender_key_id=sender_key_id,
+            recipient_rsa_pub=rsa_pub, recipient_key_id=recipient_key_id,
+        )
+        receipt["alg"] = sealed.alg
+        receipt["steps"].append(("Digest signed with ElGamal", f"(r,s) {str(sealed.dispatch_sig.r)[:8]}…"))
+        receipt["steps"].append(("Paper encrypted with AES-GCM", "fresh 128-bit key + nonce"))
+        wrap_desc = "RSA-OAEP (2048-bit)" if sealed.wrapped_key else "four textbook blocks (48-bit weak key)"
+        receipt["steps"].append(("AES key wrapped with recipient RSA", wrap_desc))
+
+        try:
+            r = _storage("POST", "/records", token=s["token"],
+                         json={"sealed": sealed.to_storage_json(), "recipient_login": recipient})
+        except requests.RequestException:
+            abort(503, "storage unreachable")
+        if r.status_code >= 400:
+            abort(r.status_code, r.json().get("error", "store failed"))
+        body = r.json()
+        receipt["steps"].append(("Stored on server (encrypted only)", body.get("status")))
+        receipt["receipt_id"] = body.get("receipt_id")
+
+        # refresh controllers list + a new nonce for the next dispatch
+        dr = _storage("GET", "/directory", token=s["token"]).json()
+        controllers = [e for e in dr.get("entries", []) if e["role"] in ("exam_controller", "test_controller")]
+        session["dispatch_nonce"] = pysecrets.token_hex(8)
+        return render_template("teacher.html", controllers=controllers,
+                               dispatch_nonce=session["dispatch_nonce"], receipt=receipt)
+
+    # ---------- controller inbox / verify ----------
+    def _verify_record(s, record_id):
+        """Return (status, open_result_or_None, detail). Revalidates on each call."""
+        try:
+            r = _storage("GET", f"/record/{record_id}", token=s["token"])
+        except requests.RequestException:
+            return "Unable to verify", None, "storage unreachable"
+        if r.status_code == 403:
+            return "Locked", None, "not authorized for this record"
+        if r.status_code != 200:
+            return "Unable to verify", None, f"server error {r.status_code}"
+        body = r.json()
+        sealed = SealedRecord.from_storage_json(body["sealed"])
+        sender = body["sender_login"]
+        try:
+            sender_pub = _pinned_pubkey(s, sender)
+        except VerifyError as exc:
+            return "Locked", None, str(exc)
+        if "eg" not in sender_pub:
+            return "Locked", None, "sender has no signing key"
+        teacher_eg_pub = eg_pub_from_dict(sender_pub["eg"])
+        rsa_priv = rsa_priv_from_dict(s["payload"]["rsa_priv"])
+        try:
+            res = open_record(sealed, recipient_rsa_priv=rsa_priv, teacher_eg_pub=teacher_eg_pub)
+            return "Verified", res, sender
+        except TamperError as exc:
+            return "Tampered", None, str(exc)
+        except VerifyError as exc:
+            return "Unable to verify", None, str(exc)
+
+    @app.get("/inbox")
+    def inbox():
+        s = _require()
+        if s["role"] not in ("exam_controller", "test_controller"):
+            abort(403)
+        try:
+            rr = _storage("GET", "/records", token=s["token"])
+            records = rr.json().get("records", [])
+        except requests.RequestException:
+            records = []
+        rows = []
+        for rec in records:
+            status, res, detail = _verify_record(s, rec["record_id"])
+            rows.append({"record_id": rec["record_id"], "sender": rec["sender_login"],
+                         "alg": rec.get("alg"), "status": status,
+                         "filename": res.filename if res else None})
+        return render_template("inbox.html", rows=rows)
+
+    @app.get("/paper/<record_id>")
+    def open_paper(record_id):
+        s = _require()
+        if s["role"] not in ("exam_controller", "test_controller"):
+            abort(403)
+        status, res, detail = _verify_record(s, record_id)  # revalidate on open
+        if status != "Verified" or res is None:
+            # block preview/download on any non-verified status
+            return render_template("blocked.html", record_id=record_id, status=status, detail=detail), 403
+        # stash verified bytes in session store for an explicit download
+        s.setdefault("verified", {})[record_id] = (res.filename, res.pdf_bytes)
+        return render_template("paper.html", record_id=record_id, filename=res.filename,
+                               size=len(res.pdf_bytes), digest=res.paper_digest.hex())
+
+    @app.get("/paper/<record_id>/download")
+    def download_paper(record_id):
+        s = _require()
+        if s["role"] not in ("exam_controller", "test_controller"):
+            abort(403)
+        # must be verified in THIS session (re-verify to avoid stale labels)
+        status, res, _ = _verify_record(s, record_id)
+        if status != "Verified" or res is None:
+            abort(403, "not verified")
+        return Response(res.pdf_bytes, mimetype="application/pdf",
+                        headers={"Content-Disposition": f'attachment; filename="{res.filename}"',
+                                 "Cache-Control": "no-store"})
+
+    # ---------- attacker view ----------
+    @app.get("/attacker")
+    def attacker():
+        s = _require("attacker")
+        try:
+            feed = _storage("GET", "/attacker/feed", token=s["token"]).json().get("intercepted", [])
+        except requests.RequestException:
+            feed = []
+        return render_template("attacker.html", feed=feed)
+
+    @app.post("/attacker/break/<int:row>")
+    def attacker_break(row):
+        s = _require("attacker")
+        try:
+            rec = _storage("GET", f"/attacker/record/{row}", token=s["token"]).json()["record"]
+        except (requests.RequestException, KeyError):
+            abort(404)
+        job_id = uuid.uuid4().hex
+        with _JOBS_LOCK:
+            _JOBS[job_id] = {"status": "running", "row": row, "kind": None,
+                             "result": None, "started": time.time()}
+        t = threading.Thread(target=_run_break_job, args=(job_id, rec), daemon=True)
+        t.start()
+        return jsonify(job_id=job_id, status="running")
+
+    @app.get("/attacker/job/<job_id>")
+    def attacker_job(job_id):
+        s = _require("attacker")
+        with _JOBS_LOCK:
+            job = _JOBS.get(job_id)
+            if not job:
+                abort(404)
+            out = {k: v for k, v in job.items() if k != "paper_bytes"}
+        return jsonify(out)
+
+    @app.get("/attacker/job/<job_id>/paper")
+    def attacker_job_paper(job_id):
+        s = _require("attacker")
+        with _JOBS_LOCK:
+            job = _JOBS.get(job_id)
+            if not job or not job.get("paper_bytes"):
+                abort(404)
+            data = job["paper_bytes"]
+        return Response(data, mimetype="application/pdf",
+                        headers={"Content-Disposition": 'attachment; filename="recovered.pdf"',
+                                 "Cache-Control": "no-store"})
+
+    @app.get("/health")
+    def health():
+        return jsonify(status="ok", service="client")
+
+    return app
+
+
+# ---------------------------------------------------------------------------
+# attacker job worker (module-level so threads can see it)
+# ---------------------------------------------------------------------------
+def _run_break_job(job_id, rec):
+    try:
+        n = int(rec["recipient_public_key"]["n"])
+        e = int(rec["recipient_public_key"]["e"])
+        paper = rec["encrypted_paper"]
+        # Reconstruct the AES-GCM associated data from the public framing the
+        # attacker intercepted (record id, version, alg, key ids). These cross
+        # the wire in the clear, so the attacker legitimately has them; using
+        # them means a correctly-recovered key decrypts the real paper, a true
+        # end-to-end break rather than a staged one.
+        from .envelope import canonical_aad
+        fr = rec.get("framing") or {}
+        aad = canonical_aad(fr.get("record_id", ""), fr.get("version", ""),
+                            fr.get("alg", ""), fr.get("sender_key_id", ""),
+                            fr.get("recipient_key_id", "")) if fr else b""
+        bundle = {"nonce": bytes.fromhex(paper["nonce_hex"]),
+                  "ciphertext": bytes.fromhex(paper["ciphertext_hex"]),
+                  "tag": bytes.fromhex(paper["tag_hex"]), "aad": aad}
+        if rec.get("is_weak_test_key"):
+            blocks = [int(b) for b in rec["encrypted_key_blocks"]]
+            res = factor_toy_semiprime(n, e, blocks, bundle)
+            # The decrypted bytes are the inner envelope payload (the attacker now
+            # holds everything inside it). Extract the actual PDF for download; if
+            # the payload isn't an envelope (e.g. a raw-sealed fixture), keep it.
+            pdf_for_download = res.recovered_paper
+            if res.recovered_paper:
+                try:
+                    from .envelope import InnerPayload
+                    pdf_for_download = InnerPayload.decode(res.recovered_paper).pdf_bytes
+                except Exception:
+                    pdf_for_download = res.recovered_paper
+            pub = res.to_public_dict()
+            if pdf_for_download is not None:
+                pub["recovered_pdf_len"] = len(pdf_for_download)
+            with _JOBS_LOCK:
+                job = _JOBS[job_id]
+                job["kind"] = "toy"
+                job["status"] = "done"
+                job["result"] = pub
+                job["table_row"] = res.table_row()
+                if pdf_for_download:
+                    job["paper_bytes"] = pdf_for_download
+        else:
+            res = benchmark_2048_semiprime(n, time_limit_s=REAL_BENCH_SECONDS)
+            with _JOBS_LOCK:
+                job = _JOBS[job_id]
+                job["kind"] = "real"
+                job["status"] = "done"
+                job["result"] = res.to_public_dict()
+                job["table_row"] = res.table_row()
+    except Exception as exc:  # pragma: no cover
+        with _JOBS_LOCK:
+            _JOBS[job_id]["status"] = "error"
+            _JOBS[job_id]["result"] = {"error": str(exc)}
+
+
+def _synthetic_pdf(sender_name: str, recipient: str) -> bytes:
+    """A tiny but valid synthetic PDF. No real exam material."""
+    text = (f"SecureExam SYNTHETIC question paper\\nFrom: {sender_name}\\n"
+            f"To: {recipient}\\nQ1. State the Chinese Remainder Theorem.\\n"
+            f"Q2. Why is 48-bit RSA unsafe?")
+    body = f"""%PDF-1.4
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj
+4 0 obj<</Length 120>>stream
+BT /F1 12 Tf 72 720 Td ({text}) Tj ET
+endstream endobj
+5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
+trailer<</Root 1 0 R>>
+%%EOF"""
+    return body.encode("latin-1", "replace")
+
+
+app = create_app()
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=CLIENT_PORT, debug=False)

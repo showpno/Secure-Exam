@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<p class="eyebrow">Examination office</p>
+<h1>Sign in to the dispatch register</h1>
+<p class="lead">Unlock your local key bundle. Your passphrase never leaves this machine.</p>
+<div class="grid-2">
+  <div class="panel">
+    {% if error %}<div class="error-box" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ url_for('login_post') }}" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="login">Login identifier</label>
+      <input id="login" name="login" type="text" required autofocus>
+      <label for="password">Passphrase</label>
+      <input id="password" name="password" type="password" required>
+      <p style="margin-top:18px"><button class="btn" type="submit">Sign in</button></p>
+    </form>
+    <hr class="hr">
+    <p class="help">No account yet? <a href="{{ url_for('register_form') }}">Register and generate keys</a>.</p>
+  </div>
+  <div class="panel">
+    <p class="eyebrow" style="margin-top:0">About</p>
+    <p class="help">SecureExam dispatches an exam question paper from a Teacher to a
+    Controller so that no one else can read or change it. Four roles take part:
+    Teacher, Exam Controller, Test Controller and Attacker. All data here is
+    synthetic.</p>
+  </div>
+</div>
+{% endblock %}

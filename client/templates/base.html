@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SecureExam{% endblock %} · SecureExam</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="masthead" role="banner">
+  <div class="masthead-inner">
+    <div class="brand">
+      <svg class="monogram" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" focusable="false">
+        <rect x="1" y="1" width="32" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M6 7 h22 v16 l-6 5 H6 Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M22 28 v-5 h6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M9 12 h16 M9 16 h16 M9 20 h10" stroke="currentColor" stroke-width="1.2"/>
+      </svg>
+      <div class="brand-text">
+        <span class="brand-office">University Examination Office</span>
+        <span class="brand-app">SecureExam · Secure Dispatch Register</span>
+      </div>
+    </div>
+    {% if sess %}
+    <div class="session-bar">
+      <span class="role-chip" data-role="{{ sess.role }}">{{ role_labels[sess.role] }}</span>
+      <span class="who">{{ sess.full_name }}</span>
+      <form method="post" action="{{ url_for('logout') }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn-link" type="submit">Sign out</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  <div class="masthead-rule"></div>
+</header>
+
+<main id="main" class="wrap" role="main">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for cat, msg in messages %}
+      <div class="notice notice-{{ cat }}" role="status">{{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span>SecureExam — cryptography lab demonstration. Synthetic data only.</span>
+    <span class="ref">Ref. SE/{{ sess.login if sess else 'GUEST' }}</span>
+  </div>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

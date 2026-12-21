@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Paper blocked{% endblock %}
+{% block content %}
+<p class="eyebrow">Screen 3 · blocked</p>
+<h1>This paper is blocked</h1>
+<p>
+  {% if status == 'Tampered' %}<span class="pill tampered">Tampered</span>
+  {% elif status == 'Locked' %}<span class="pill locked">Locked</span>
+  {% else %}<span class="pill unable">{{ status }}</span>{% endif %}
+</p>
+<div class="panel">
+  {% if status == 'Tampered' %}
+  <p><strong>Verification failed. This paper is blocked. Ask the teacher to send a new copy.</strong></p>
+  <p class="help">An integrity or signature check did not pass, so no bytes are released:
+  no preview, no download, no direct access.</p>
+  {% elif status == 'Locked' %}
+  <p>This paper cannot be verified right now because a required key is missing or the
+  pinned key changed. This is <em>not</em> reported as tampering.</p>
+  {% else %}
+  <p>The paper could not be verified due to a service or key problem. This is a
+  verification availability issue, not evidence of tampering.</p>
+  {% endif %}
+  <p class="help mono">Detail: {{ detail }}</p>
+  <div class="row-actions"><a class="btn secondary" href="{{ url_for('inbox') }}">Back to inbox</a></div>
+</div>
+{% endblock %}

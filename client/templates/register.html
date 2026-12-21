@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<p class="eyebrow">Screen 1</p>
+<h1>Register and get your keys</h1>
+<p class="lead">Keys are generated locally with your own Miller–Rabin prime
+generator. Only public keys are published to storage; private keys stay in a
+password-encrypted bundle on this machine.</p>
+<div class="grid-2">
+  <div class="panel">
+    {% if error %}<div class="error-box" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ url_for('register') }}" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="full_name">Full name</label>
+      <input id="full_name" name="full_name" type="text" required>
+      <label for="login">Login identifier (unique)</label>
+      <input id="login" name="login" type="text" required>
+      <label for="role">Role</label>
+      <select id="role" name="role" required>
+        <option value="teacher">Teacher — 2048-bit RSA + ElGamal signing</option>
+        <option value="exam_controller">Exam Controller — 2048-bit RSA</option>
+        <option value="test_controller">Test Controller — WEAK 48-bit RSA (evaluation only)</option>
+        <option value="attacker">Attacker — read-only interception view</option>
+      </select>
+      <label for="password">Passphrase (min 8 chars)</label>
+      <input id="password" name="password" type="password" required>
+      <label for="confirm">Confirm passphrase</label>
+      <input id="confirm" name="confirm" type="password" required>
+      <p style="margin-top:18px"><button class="btn" type="submit">Create account</button></p>
+    </form>
+  </div>
+  <div class="panel">
+    <p class="eyebrow" style="margin-top:0">How it works</p>
+    <ol class="help">
+      <li>Create one of the four roles.</li>
+      <li>RSA keys are made with your own Miller–Rabin generator.</li>
+      <li>Teachers also get an ElGamal signing key pair.</li>
+      <li>Public keys go to the server; private keys stay with you.</li>
+    </ol>
+    <hr class="hr">
+    <p class="help"><strong>Test Controller</strong> is a second controller whose
+    RSA key is deliberately weak (two 24-bit primes, n ≈ 48 bits). It exists only
+    for the security-evaluation demonstration and is labelled weak everywhere.</p>
+    <p class="help">Already registered? <a href="{{ url_for('login') }}">Sign in</a>.</p>
+  </div>
+</div>
+{% endblock %}
