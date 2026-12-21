@@ -38,3 +38,37 @@ million — a few million odd divisions, done in a fraction of a second. For a
 2048-bit modulus, √n ≈ 2¹⁰²⁴ divisions; at a few million per second that is far
 beyond the age of the universe. The algorithm is identical; only the size of the
 search space changes, and that size is what makes large Miller–Rabin primes safe.
+
+---
+
+## Milestone 2 — ElGamal signatures + versioned envelope protocol
+
+**How it works (English).** We added hand-written ElGamal signatures
+(`client/crypto/elgamal.py`) over the RFC 3526 Group-14 safe prime: key
+generation, `sign` with a fresh invertible nonce per signature, and `verify`
+with full range checks. On top of it, `client/envelope.py` defines the versioned
+sealed record: the teacher hashes the PDF, signs the digest, AES-GCM encrypts the
+inner payload (filename, PDF, digest, signature) with the record identity bound as
+canonical AAD, and wraps the AES key with OAEP (2048-bit) or the four textbook
+blocks (48-bit weak key). A second "dispatch-context" signature binds recipient
+and record id to the teacher. `open_record` runs every check in order and raises
+Tampered on any integrity/signature failure. 37 tests pass.
+
+**কীভাবে কাজ করে (বাংলা).** আমরা নিজ হাতে ElGamal স্বাক্ষর যোগ করেছি
+(`elgamal.py`), RFC 3526 Group-14 নিরাপদ মৌলিক সংখ্যার উপর: কী জেনারেশন, প্রতি
+স্বাক্ষরে নতুন invertible nonce দিয়ে `sign`, এবং পূর্ণ range-check সহ `verify`।
+এর উপরে `envelope.py` ভার্সনড sealed record তৈরি করে: শিক্ষক PDF হ্যাশ করেন,
+digest স্বাক্ষর করেন, inner payload (ফাইলনাম, PDF, digest, signature) AES-GCM
+দিয়ে এনক্রিপ্ট করেন—record পরিচয় canonical AAD হিসেবে bind করা—এবং AES কী OAEP
+(২০৪৮-বিট) বা চারটি textbook ব্লক (৪৮-বিট দুর্বল কী) দিয়ে র‍্যাপ করা হয়। একটি
+দ্বিতীয় "dispatch" স্বাক্ষর প্রাপক ও record id-কে শিক্ষকের সাথে bind করে।
+`open_record` প্রতিটি যাচাই ক্রমানুসারে চালায়; কোনো ব্যর্থতায় Tampered দেয়।
+
+**Viva question.** *Why do you keep the signature inside the AES-GCM ciphertext
+and also bind the record id as associated data — isn't the signature enough?*
+The signature proves the teacher authored the paper bytes, but on its own it says
+nothing about *where* that paper was meant to go. Putting the signed payload
+inside GCM and binding the record id / recipient as AAD means an attacker cannot
+copy a validly-signed paper into a different record or re-address it to another
+controller without breaking the GCM tag. Signature = authorship; AAD + dispatch
+signature = routing integrity. Both are needed.
