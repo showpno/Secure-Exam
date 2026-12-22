@@ -30,6 +30,8 @@ from flask import (
     abort, jsonify, Response, g, flash,
 )
 
+from werkzeug.exceptions import HTTPException
+
 from .crypto.rsa import generate_rsa_keypair
 from .crypto.elgamal import generate_elgamal_keypair
 from .crypto.aesgcm import new_aes_key
@@ -44,6 +46,7 @@ from .keys import (
 )
 from .rsa_complexity_benchmark import factor_toy_semiprime, benchmark_2048_semiprime
 from .pdfpreview import pdf_text_preview
+from .samplepdf import build_text_pdf
 
 CLIENT_PORT = int(os.environ.get("SECUREEXAM_CLIENT_PORT", "5001"))
 STORAGE_PORT = int(os.environ.get("SECUREEXAM_STORAGE_PORT", "5002"))
@@ -150,7 +153,24 @@ def _storage(method: str, path: str, token: str | None = None, **kw):
     if token:
         headers["Authorization"] = f"Bearer {token}"
     headers["Origin"] = f"http://127.0.0.1:{CLIENT_PORT}"
-    return requests.request(method, STORAGE_URL + path, headers=headers, timeout=10, **kw)
+    # Storage is always on loopback: ignore any system/HTTP_PROXY setting, which
+    # on a campus or office machine would otherwise swallow these requests.
+    with requests.Session() as http:
+        http.trust_env = False
+        return http.request(method, STORAGE_URL + path, headers=headers, timeout=10, **kw)
+
+
+ERROR_PAGES = {
+    400: ("That request was not accepted", "Go back, check the form and try again."),
+    401: ("Please sign in first", "Your session has ended or you have not signed in yet."),
+    403: ("Not available to this role", "This account is not allowed to use that page. "
+          "Sign out and sign in with the right role."),
+    404: ("Page not found", "The address does not exist, or the item is no longer available."),
+    405: ("Page not found", "That address cannot be opened directly."),
+    413: ("File too large", "Choose a PDF of at most 5 MiB."),
+    500: ("Something went wrong", "The step could not be completed. Go back and try again."),
+    503: ("Storage service unreachable", "Make sure both services are running, then try again."),
+}
 
 
 def create_app() -> Flask:
@@ -225,6 +245,24 @@ def create_app() -> Flask:
             abort(403)
         return s
 
+    # ---------- readable errors ----------
+    @app.errorhandler(HTTPException)
+    def _http_error(exc):
+        code = exc.code or 500
+        detail = exc.description if exc.description else ""
+        # the attack screen's background calls expect JSON
+        if request.endpoint in ("attacker_break", "attacker_job"):
+            return jsonify(error=ERROR_PAGES.get(code, (exc.name, ""))[0]), code
+        if exc.description == type(exc).description:
+            detail = ""   # skip the framework's generic wording
+        title, hint = ERROR_PAGES.get(code, (exc.name, "Go back and try again."))
+        if code == 400 and detail == "bad csrf token":
+            title, hint = "This page has expired", (
+                "The page was opened before the last restart or sign-in. Open it again "
+                "from the button below and repeat the step.")
+        return render_template("error.html", code=code, title=title, hint=hint,
+                               detail=detail), code
+
     # ---------- home ----------
     @app.get("/")
     def home():
@@ -266,11 +304,11 @@ def create_app() -> Flask:
             err = ("Login must be 3–32 characters: letters, digits, dot, dash or "
                    "underscore, starting with a letter or digit.")
         elif len(password) < 8:
-            err = "Password must be at least 8 characters."
+            err = "Passphrase must be at least 8 characters."
         elif password != confirm:
-            err = "Passwords do not match."
+            err = "The two passphrases do not match."
         elif bundle_exists(_bundle_path(login)):
-            err = "That login already has a local key bundle on this machine."
+            err = "That login is already registered on this machine. Sign in with it, or choose another login."
         if err:
             return render_template("register.html", error=err), 400
 
@@ -303,8 +341,9 @@ def create_app() -> Flask:
             eg_pub = eg_priv.public()
             eg_fpr = elgamal_fingerprint(eg_pub)
 
-        # Write the local encrypted bundle FIRST so keys are never lost even if
-        # enrollment with storage fails (recoverable enrollment state).
+        # The bundle is written before the public keys are published. If enrolment
+        # with storage then fails, the bundle is removed again: storage never
+        # learned its secret, so keeping it would block this login for good.
         try:
             create_bundle(_bundle_path(login), password, payload)
         except BundleError as exc:
@@ -318,21 +357,27 @@ def create_app() -> Flask:
             reg_body["eg_pub"] = {"p": str(eg_pub.params.p), "g": str(eg_pub.params.g), "y": str(eg_pub.y)}
         try:
             r = _storage("POST", "/register", json=reg_body)
+            status = r.status_code
         except requests.RequestException:
-            return render_template(
-                "register_done.html", login=login, role=role, steps=steps,
-                rsa_fpr=rsa_fpr, eg_fpr=eg_fpr,
-                enroll_error="Storage service unreachable. Your keys are saved locally; "
-                             "start the storage service and log in to finish enrollment."), 200
-        if r.status_code == 409:
-            return render_template("register.html", error="That login is already registered on the server."), 409
-        if r.status_code >= 400:
-            return render_template(
-                "register_done.html", login=login, role=role, steps=steps,
-                rsa_fpr=rsa_fpr, eg_fpr=eg_fpr,
-                enroll_error=f"Enrollment failed ({r.status_code}). Keys saved locally; retry by logging in."), 200
+            status = None
+        if status is None or status >= 400:
+            try:
+                os.unlink(_bundle_path(login))
+            except OSError:
+                pass
+            if status is None:
+                return render_template("register.html", error=(
+                    "Storage service unreachable, so nothing was registered. Make sure "
+                    "both services are running, then try again.")), 503
+            if status == 409:
+                return render_template("register.html", error=(
+                    "That login is already registered on the server. Choose another login, "
+                    "or reset the demo data (delete storage/data AND client/profiles).")), 409
+            return render_template("register.html", error=(
+                f"Storage refused the registration ({status}); nothing was saved. "
+                "Please try again.")), 502
         return render_template("register_done.html", login=login, role=role, steps=steps,
-                               rsa_fpr=rsa_fpr, eg_fpr=eg_fpr, enroll_error=None)
+                               rsa_fpr=rsa_fpr, eg_fpr=eg_fpr)
 
     # ---------- login / logout ----------
     @app.get("/login")
@@ -346,21 +391,23 @@ def create_app() -> Flask:
         login_id = (request.form.get("login") or "").strip()
         password = request.form.get("password") or ""
         if not valid_login(login_id) or not bundle_exists(_bundle_path(login_id)):
-            return render_template("login.html", error="No local key bundle for that login on this machine."), 400
+            return render_template("login.html", error="No account with that login on this machine. Check the spelling or register first."), 400
         try:
             payload = open_bundle(_bundle_path(login_id), password)
         except BundleError:
-            return render_template("login.html", error="Wrong password or corrupted bundle."), 401
+            return render_template("login.html", error="Wrong passphrase (or a corrupted key bundle)."), 401
         role = payload["role"]
         # Authenticate to storage with the bundle-held storage secret (NOT the passphrase).
         try:
             r = _storage("POST", "/auth", json={"login": login_id, "storage_secret": payload["storage_secret"]})
         except requests.RequestException:
-            return render_template("login.html", error="Storage service unreachable."), 503
+            return render_template("login.html", error="Storage service unreachable. Make sure both services are running."), 503
         if r.status_code == 429:
             return render_template("login.html", error="Too many attempts. Please wait a minute."), 429
         if r.status_code >= 400:
-            return render_template("login.html", error="Server rejected the credentials."), 401
+            return render_template("login.html", error=(
+                "Storage does not know this account. If only one data folder was deleted, "
+                "reset the demo data: delete storage/data AND client/profiles.")), 401
         token = r.json()["token"]
         _login_session(login_id, role, payload.get("full_name", login_id), token, payload)
         return redirect(url_for("role_home"))
@@ -755,21 +802,14 @@ def _run_break_job(job_id, rec):
 
 
 def _synthetic_pdf(sender_name: str, recipient: str) -> bytes:
-    """A tiny but valid synthetic PDF. No real exam material."""
-    text = (f"SecureExam SYNTHETIC question paper\\nFrom: {sender_name}\\n"
-            f"To: {recipient}\\nQ1. State the Chinese Remainder Theorem.\\n"
-            f"Q2. Why is 48-bit RSA unsafe?")
-    body = f"""%PDF-1.4
-1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
-2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
-3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj
-4 0 obj<</Length 120>>stream
-BT /F1 12 Tf 72 720 Td ({text}) Tj ET
-endstream endobj
-5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
-trailer<</Root 1 0 R>>
-%%EOF"""
-    return body.encode("latin-1", "replace")
+    """The built-in synthetic sample paper. No real exam material."""
+    return build_text_pdf([
+        "SecureExam SYNTHETIC question paper",
+        f"From: {sender_name}",
+        f"To: {recipient}",
+        "Q1. State the Chinese Remainder Theorem.",
+        "Q2. Why is 48-bit RSA unsafe?",
+    ])
 
 
 app = create_app()

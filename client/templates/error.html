@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<p class="eyebrow">Notice {{ code }}</p>
+<h1>{{ title }}</h1>
+<div class="panel">
+  <p>{{ hint }}</p>
+  {% if detail %}<p class="help mono">Detail: {{ detail }}</p>{% endif %}
+  <div class="row-actions">
+    {% if sess %}<a class="btn secondary" href="{{ url_for('role_home') }}">Back to your screen</a>
+    {% else %}<a class="btn secondary" href="{{ url_for('login') }}">Go to sign in</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

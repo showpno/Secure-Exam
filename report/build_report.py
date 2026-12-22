@@ -45,8 +45,8 @@ ROWALT = HexColor("#FBFAF7")
 MARGIN = 23 * mm
 PAGE_W, PAGE_H = A4
 
-meta = json.load(open(os.path.join(ROOT, "report", "metadata.json")))
-manifest = json.load(open(os.path.join(ROOT, "evidence", "manifest.json")))
+meta = json.load(open(os.path.join(ROOT, "report", "metadata.json"), encoding="utf-8"))
+manifest = json.load(open(os.path.join(ROOT, "evidence", "manifest.json"), encoding="utf-8"))
 REV = manifest["source_revision"]
 TESTS = manifest["test_suite"]["total_passed"]
 

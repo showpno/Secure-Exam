@@ -3,7 +3,7 @@
 {% block content %}
 <p class="eyebrow">Screen 1</p>
 <h1>Register and get your keys</h1>
-<p class="lead">Keys are generated locally with your own Miller–Rabin prime
+<p class="lead">Keys are generated locally with the project's Miller–Rabin prime
 generator. Only public keys are published to storage; private keys stay in a
 password-encrypted bundle on this machine.</p>
 <div class="grid-2">
@@ -24,9 +24,9 @@ password-encrypted bundle on this machine.</p>
         <option value="attacker">Attacker — read-only interception view</option>
       </select>
       <label for="password">Passphrase (min 8 chars)</label>
-      <input id="password" name="password" type="password" required>
+      <input id="password" name="password" type="password" required minlength="8">
       <label for="confirm">Confirm passphrase</label>
-      <input id="confirm" name="confirm" type="password" required>
+      <input id="confirm" name="confirm" type="password" required minlength="8">
       <p class="mt-18"><button class="btn" type="submit">Create account</button></p>
     </form>
   </div>
@@ -34,7 +34,7 @@ password-encrypted bundle on this machine.</p>
     <p class="eyebrow mt-0">How it works</p>
     <ol class="help">
       <li>Create one of the four roles.</li>
-      <li>RSA keys are made with your own Miller–Rabin generator.</li>
+      <li>RSA keys are made with the project's Miller–Rabin generator.</li>
       <li>Teachers also get an ElGamal signing key pair.</li>
       <li>Public keys go to the server; private keys stay with you.</li>
     </ol>

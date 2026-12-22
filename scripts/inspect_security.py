@@ -37,7 +37,7 @@ def inspect_db():
 def inspect_bundles():
     out = []
     for f in glob.glob(os.path.join(ROOT, "client", "profiles", "*", "bundle.json")):
-        doc = json.load(open(f))
+        doc = json.load(open(f, encoding="utf-8"))
         raw = json.dumps(doc)
         leaks = [m for m in ['"d":', '"x":', "demo-pass", "storage_secret", "full_name"]
                  if m in raw]

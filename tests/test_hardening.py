@@ -298,7 +298,7 @@ def test_pins_persist_and_key_change_or_removal_locks(hw):
     assert hw["ec"].get(base + f"/paper/{rid}").status_code == 200   # pins teacher2
     pins = os.path.join(hw["profiles"], "examctl", "pins.json")
     assert os.path.exists(pins)
-    assert stat.S_IMODE(os.stat(pins).st_mode) == 0o600
+    assert os.name == "nt" or stat.S_IMODE(os.stat(pins).st_mode) == 0o600   # Windows has no POSIX modes
     # sender key fingerprint changes on the server -> Locked (halt), never Tampered
     c = _db(hw)
     c.execute("UPDATE pubkeys SET eg_fpr='ffff' WHERE login='teacher2'"); c.commit()
@@ -323,17 +323,17 @@ def test_tampered_pin_file_fails_closed(hw):
     _, rid, _ = dispatch(base, hw["t1"], "examctl")
     assert hw["ec"].get(base + f"/paper/{rid}").status_code == 200
     pins = os.path.join(hw["profiles"], "examctl", "pins.json")
-    original = open(pins).read()
+    original = open(pins, encoding="utf-8").read()
     doc = json.loads(original)
     doc["pins"]["teacher1"][0] = "0" * 16           # attacker rewrites a pin locally
-    with open(pins, "w") as f:
+    with open(pins, "w", encoding="utf-8") as f:
         json.dump(doc, f)
     try:
         ec3 = login(base, "examctl")
         page = ec3.get(base + f"/paper/{rid}")
         assert page.status_code == 403 and "Locked" in page.text and "integrity" in page.text
     finally:
-        with open(pins, "w") as f:
+        with open(pins, "w", encoding="utf-8") as f:
             f.write(original)
 
 
@@ -433,8 +433,8 @@ def test_security_headers(hw):
 
 def test_bundle_and_profile_permissions(hw):
     d = os.path.join(hw["profiles"], "teacher1")
-    assert stat.S_IMODE(os.stat(d).st_mode) == 0o700
-    assert stat.S_IMODE(os.stat(os.path.join(d, "bundle.json")).st_mode) == 0o600
+    assert os.name == "nt" or stat.S_IMODE(os.stat(d).st_mode) == 0o700   # Windows has no POSIX modes
+    assert os.name == "nt" or stat.S_IMODE(os.stat(os.path.join(d, "bundle.json")).st_mode) == 0o600   # Windows has no POSIX modes
     assert not [f for f in os.listdir(d) if ".tmp-" in f]
 
 
@@ -484,3 +484,71 @@ def test_favicon_served_and_linked(hw):
     r = requests.get(hw["base"] + "/favicon.ico")
     assert r.status_code == 200 and b"<svg" in r.content
     assert 'rel="icon"' in requests.get(hw["base"] + "/login").text
+
+
+# ------------------------------------------------------- cold-start robustness
+def test_sample_pdf_is_well_formed():
+    from client.pdfpreview import pdf_text_preview
+    from client.samplepdf import build_text_pdf
+    pdf = build_text_pdf(["Line (one", "Back\\slash", "Q2. last"])
+    start = int(re.search(rb"startxref\n(\d+)\n%%EOF", pdf).group(1))
+    assert pdf[start:start + 4] == b"xref"
+    offsets = [int(m) for m in re.findall(rb"(\d{10}) 00000 n ", pdf)]
+    assert len(offsets) == 5
+    for num, off in enumerate(offsets, 1):
+        assert pdf[off:].startswith(b"%d 0 obj" % num)
+    length = int(re.search(rb"/Length (\d+)", pdf).group(1))
+    assert len(re.search(rb"stream\n(.*)\nendstream", pdf, re.S).group(1)) == length
+    assert pdf_text_preview(pdf).splitlines() == ["Line (one", "Back\\slash", "Q2. last"]
+
+
+def test_storage_calls_ignore_system_proxy(hw, monkeypatch):
+    for k in ("HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
+        monkeypatch.setenv(k, "http://127.0.0.1:9")   # nothing listens there
+    monkeypatch.delenv("NO_PROXY", raising=False)
+    monkeypatch.delenv("no_proxy", raising=False)
+    assert hw["capp"]._storage("GET", "/health").json()["service"] == "storage"
+
+
+def test_failed_enrolment_can_be_retried(hw, monkeypatch):
+    capp = hw["capp"]
+    good = capp.STORAGE_URL
+    monkeypatch.setattr(capp, "STORAGE_URL", "http://127.0.0.1:9")
+    _, r = register(hw["base"], "Late One", "lateuser", "attacker")
+    assert r.status_code == 503 and "nothing was registered" in r.text
+    assert not os.path.exists(os.path.join(hw["profiles"], "lateuser", "bundle.json"))
+    monkeypatch.setattr(capp, "STORAGE_URL", good)
+    _, r = register(hw["base"], "Late One", "lateuser", "attacker")
+    assert r.status_code == 200 and "Account created" in r.text
+
+
+def test_errors_are_readable_pages(hw):
+    base = hw["base"]
+    for sess, path, code, text in (
+            (requests, "/inbox", 401, "Please sign in first"),
+            (hw["t1"], "/inbox", 403, "Not available to this role"),
+            (requests, "/nope", 404, "Page not found")):
+        r = sess.get(base + path)
+        assert r.status_code == code and text in r.text and 'id="main"' in r.text
+    r = requests.post(base + "/login", data={"csrf_token": "0" * 32})
+    assert r.status_code == 400 and "This page has expired" in r.text
+    r = requests.get(base + "/attacker/job/" + "0" * 32)
+    assert r.status_code == 401 and r.json()["error"]
+
+
+def test_launcher_reports_busy_port():
+    import socket, subprocess, sys
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0)); s.listen()
+        env = dict(os.environ, SECUREEXAM_STORAGE_PORT=str(s.getsockname()[1]))
+        r = subprocess.run([sys.executable, os.path.join(root, "scripts", "launch.py")],
+                           env=env, capture_output=True, text=True, timeout=30)
+    assert r.returncode == 1 and "already in use" in r.stdout
+
+
+def test_launchers_are_ascii():
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    for name in ("run_demo.sh", "run_demo.ps1", "run_demo.bat", "scripts/launch.py"):
+        with open(os.path.join(root, name), "rb") as f:
+            f.read().decode("ascii")

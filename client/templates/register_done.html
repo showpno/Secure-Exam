@@ -15,14 +15,12 @@
   <div class="step"><span class="k"><span class="check">✓</span>{{ text }}</span></div>
   {% endfor %}
 </div>
-{% if enroll_error %}
-<div class="error-box" role="alert">{{ enroll_error }}</div>
-{% endif %}
 <div class="panel">
   <p class="eyebrow mt-0">Keep your bundle safe</p>
   <p class="help">Your private keys live only in the local encrypted bundle. If you
   lose it or forget the passphrase, the keys cannot be recovered and papers sent to
   you cannot be opened. Back up the profile directory to keep a copy.</p>
-  <p class="mt-14"><a class="btn" href="{{ url_for('login') }}">Continue to sign in</a></p>
+  <p class="mt-14"><a class="btn" href="{{ url_for('login') }}">Continue to sign in</a>
+  <a class="btn secondary" href="{{ url_for('register_form') }}">Register another account</a></p>
 </div>
 {% endblock %}

@@ -1,35 +1,34 @@
 #!/usr/bin/env bash
-# SecureExam — POSIX launcher. Starts the storage service (5002) and the local
-# client (5001), both bound to loopback. Ctrl-C stops both.
+# SecureExam launcher for Linux and macOS. Creates .venv and installs the
+# packages if needed, then starts both services. Ctrl+C stops them.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 VENV="${SECUREEXAM_VENV:-.venv}"
 PY="$VENV/bin/python"
+CHECK='import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)'
+
 if [ ! -x "$PY" ]; then
-  echo "Creating virtual environment in $VENV ..."
-  PYBIN="${PYTHON:-}"
+  PYBIN=""
+  for candidate in ${PYTHON:-} python3 python3.14 python3.13 python3.12 python; do
+    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c "$CHECK" 2>/dev/null; then
+      PYBIN="$candidate"; break
+    fi
+  done
   if [ -z "$PYBIN" ]; then
-    if command -v python3.12 >/dev/null 2>&1; then PYBIN=python3.12; else PYBIN=python3; fi
+    echo "ERROR: Python 3.12 or newer was not found. Install it from https://www.python.org/downloads/" >&2
+    exit 1
   fi
-  "$PYBIN" -m venv "$VENV"
-  "$VENV/bin/pip" install -q -r requirements.txt
+  echo "Creating the virtual environment in $VENV ..."
+  if ! "$PYBIN" -m venv "$VENV"; then
+    echo "ERROR: could not create $VENV. On Debian/Ubuntu run: sudo apt install python3-venv" >&2
+    exit 1
+  fi
 fi
 
-export SECUREEXAM_STORAGE_PORT="${SECUREEXAM_STORAGE_PORT:-5002}"
-export SECUREEXAM_CLIENT_PORT="${SECUREEXAM_CLIENT_PORT:-5001}"
-export SECUREEXAM_STORAGE_URL="http://127.0.0.1:${SECUREEXAM_STORAGE_PORT}"
+if ! "$PY" -c "import flask, Crypto, argon2, requests" 2>/dev/null; then
+  echo "Installing the required packages (first run only, needs internet) ..."
+  "$PY" -m pip install -q -r requirements.txt
+fi
 
-echo "Storage  : http://127.0.0.1:${SECUREEXAM_STORAGE_PORT}"
-echo "Client   : http://127.0.0.1:${SECUREEXAM_CLIENT_PORT}"
-echo "Data     : storage/data/secureexam.sqlite3   Profiles: client/profiles/"
-
-"$PY" -m storage.app &
-STORAGE_PID=$!
-sleep 1
-"$PY" -m client.app &
-CLIENT_PID=$!
-
-trap 'echo; echo "Stopping..."; kill $STORAGE_PID $CLIENT_PID 2>/dev/null || true' INT TERM
-echo "Open http://127.0.0.1:${SECUREEXAM_CLIENT_PORT} in your browser. Ctrl-C to stop."
-wait
+exec "$PY" scripts/launch.py

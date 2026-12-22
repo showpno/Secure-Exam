@@ -127,7 +127,7 @@ def main():
     }
 
     out_path = os.path.join(ROOT, "evidence", "manifest.json")
-    with open(out_path, "w") as f:
+    with open(out_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
     print("wrote", out_path)
     print("tests passed:", total_passed, "failed:", total_failed)

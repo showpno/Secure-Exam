@@ -134,7 +134,7 @@ def main():
         job = r.json()["job_id"]
         st = a.get(CLIENT + f"/attacker/job/{job}").json()
         assert st["status"] == "running", "real benchmark should run async"
-        print("  real benchmark started async (status=running) — not blocking the UI ✓")
+        print("  real benchmark started async (status=running) - not blocking the UI")
 
     print("\nSMOKE OK: all four roles, round trip, verify, and weak break succeeded.")
 
