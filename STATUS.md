@@ -16,7 +16,7 @@ _Living status. Updated each milestone with commands, results, and open items._
   and `run_demo.bat`: checks Python, ports and service health; stops both services.
 - Fixed: malformed built-in sample PDF; storage calls going through a system proxy;
   a failed enrolment blocking its login; bare framework error pages; POSIX-only
-  permission checks failing on Windows.
+  permission checks failing on Windows; the text preview stalling on large PDFs.
 - `Instructor_User_Guide.html` added (self-contained, with screenshots).
 
 ## Final walkthrough (examiner walkthrough)
@@ -38,7 +38,7 @@ _Living status. Updated each milestone with commands, results, and open items._
 ## Final hardening audit (security)
 
 Audit of every requirement against `client/`, `storage/`, templates and tests;
-fixes implemented and covered by `tests/test_hardening.py` (62 tests):
+fixes implemented and covered by `tests/test_hardening.py` (63 tests):
 
 - **Storage authz**: `/directory` and `/pubkey/<login>` require a session;
   sessions expire (`SECUREEXAM_SESSION_TTL`, default 8 h); `/pubkey` returns role.
@@ -103,7 +103,7 @@ Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv
 
 ## Test suite
 
-`.venv/bin/python -m pytest -q` → **111 passed** (last run ≈ 33 s).
+`.venv/bin/python -m pytest -q` → **112 passed** (last run ≈ 33 s).
 
 | File | Tests | Covers |
 |---|---|---|
@@ -114,7 +114,7 @@ Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv
 | test_envelope.py | 9 | OAEP + four-block envelopes, tamper/AAD/wrong-key/version branches |
 | test_benchmark.py | 4 | toy-key break end to end; 2048 benchmark stop; cooperative cancel; altered block |
 | test_integration.py | 11 | live 4-role round trip, role isolation, tamper, raw attacker allowlist, Task-4 break + real benchmark |
-| test_hardening.py | 62 | IDOR, login/path validation, schema, tamper matrix, availability ≠ tamper, pins, job ownership, guards, perms |
+| test_hardening.py | 63 | IDOR, login/path validation, schema, tamper matrix, availability ≠ tamper, pins, job ownership, guards, perms |
 
 ## Task 4 — Semiprime Factorization Complexity Demonstration (captured evidence)
 

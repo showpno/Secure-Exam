@@ -552,3 +552,17 @@ def test_launchers_are_ascii():
     for name in ("run_demo.sh", "run_demo.ps1", "run_demo.bat", "scripts/launch.py"):
         with open(os.path.join(root, name), "rb") as f:
             f.read().decode("ascii")
+
+
+def test_preview_stays_fast_on_large_pdfs():
+    import zlib
+    from client.pdfpreview import pdf_text_preview
+    from client.samplepdf import build_text_pdf
+    noise = os.urandom(200_000)
+    blob = b"".join(b"%d 0 obj\n<</Length 9/Filter/FlateDecode>>\nstream\n" % n
+                    + zlib.compress(noise) + b"\nendstream\nendobj\n" for n in range(9, 24))
+    for body in (blob, b"<<" * 2_000_000, b"[(" * 2_000_000, b"stream" * 700_000,
+                 b"<<>>stream\nBT" + b"[(" * 1_000_000 + b"\nendstream"):
+        t = time.time()
+        assert "Hello" in pdf_text_preview(build_text_pdf(["Hello"]) + body)
+        assert time.time() - t < 5

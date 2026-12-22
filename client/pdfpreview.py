@@ -15,10 +15,12 @@ from __future__ import annotations
 import re
 import zlib
 
-_STREAM_RE = re.compile(rb"<<(.*?)>>\s*stream\r?\n(.*?)\r?\nendstream", re.S)
-_TJ_RE = re.compile(rb"\((?:\\.|[^\\)])*\)\s*Tj|\[(?:[^\]]*)\]\s*TJ", re.S)
-_LIT_RE = re.compile(rb"\((?:\\.|[^\\)])*\)", re.S)
-_MAX_INFLATE = 2 * 1024 * 1024
+# "(" and "[" are excluded inside the match so a failed attempt never rescans.
+_TJ_RE = re.compile(rb"\((?:\\.|[^\\()])*\)\s*Tj|\[[^\[\]]*\]\s*TJ", re.S)
+_LIT_RE = re.compile(rb"\((?:\\.|[^\\()])*\)", re.S)
+_MAX_INFLATE = 256 * 1024        # per stream
+_MAX_STREAMS = 400               # per document
+_MAX_HEADER = 2000
 _ESC = {b"n": "\n", b"r": "", b"t": " ", b"b": "", b"f": "", b"(": "(", b")": ")", b"\\": "\\"}
 
 
@@ -48,20 +50,44 @@ def _inflate(data: bytes) -> bytes | None:
         return None
 
 
+def _streams(pdf: bytes):
+    """Yield (dictionary, data) for each stream in one forward pass. Plain
+    find() keeps the cost linear, so a multi-megabyte paper opens promptly."""
+    pos = 0
+    for _ in range(_MAX_STREAMS):
+        start = pdf.find(b"stream", pos)
+        if start < 0:
+            return
+        end = pdf.find(b"endstream", start + 6)
+        if end < 0:
+            return
+        header = pdf[max(0, start - _MAX_HEADER):start]
+        header = header[header.rfind(b" obj") + 1:]
+        data_start = start + 6
+        if pdf[data_start:data_start + 2] == b"\r\n":
+            data_start += 2
+        elif pdf[data_start:data_start + 1] == b"\n":
+            data_start += 1
+        yield header, pdf[data_start:end]
+        pos = end + 9
+
+
 def pdf_text_preview(pdf: bytes, limit: int = 1500) -> str:
     """Return up to `limit` characters of visible text, or '' if none is found."""
     if not pdf or pdf[:5] != b"%PDF-":
         return ""
     chunks: list[str] = []
     total = 0
-    for m in _STREAM_RE.finditer(pdf):
-        header, data = m.group(1), m.group(2)
+    for header, data in _streams(pdf):
         if b"FlateDecode" in header:
             data = _inflate(data)
             if data is None:
                 continue
         elif b"/Filter" in header:
             continue  # other filters (images, fonts): not text we can read
+        data = data[:_MAX_INFLATE]
+        if b"BT" not in data:
+            continue  # not page text
         for op in _TJ_RE.finditer(data):
             line = "".join(_unescape(l) for l in _LIT_RE.findall(op.group(0)))
             line = "".join(ch for ch in line if ch == "\n" or ch.isprintable())

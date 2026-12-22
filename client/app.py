@@ -815,6 +815,10 @@ def _synthetic_pdf(sender_name: str, recipient: str) -> bytes:
 app = create_app()
 
 if __name__ == "__main__":
+    # Python's HTTP server looks up this machine's network name before it starts
+    # listening, which can take many seconds on macOS. Loopback needs no name.
+    import socket
+    socket.getfqdn = lambda name="": name or "localhost"
     if os.environ.get("SECUREEXAM_QUIET"):   # the launcher hides per-request lines
         import logging
         logging.getLogger("werkzeug").setLevel(logging.ERROR)
