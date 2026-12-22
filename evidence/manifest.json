@@ -1,7 +1,7 @@
 {
   "project": "SecureExam",
-  "generated_at": "2026-12-22T05:04:36.345135+00:00",
-  "source_revision": "21a722c5833e604790a22f6fd0d34b9111fd4c2f",
+  "generated_at": "2026-12-22T05:09:55.907285+00:00",
+  "source_revision": "1a46f6291441b5bb9ee3750e54421c80bf94ec02",
   "environment": {
     "python": "3.12.3",
     "platform": "Linux-6.18.44-fc-v4990-x86_64-with-glibc2.39",
@@ -11,7 +11,7 @@
   "note": "All figures in Task-4 evidence come from actual runs of client/rsa_complexity_benchmark.py. Nothing is fabricated, hard-coded, simulated, or estimated in place of a measurement, except the explicitly-labelled asymptotic sqrt(n) ~= 2^1024 estimate. All identities and papers are synthetic.",
   "test_suite": {
     "command": ".venv/bin/python -m pytest -q",
-    "total_passed": 116,
+    "total_passed": 117,
     "total_failed": 0,
     "files": [
       {
@@ -52,7 +52,7 @@
       {
         "path": "tests/test_ux.py",
         "covers": "next-step hints, copy hooks, expired session, failed sign-in",
-        "source_sha": "sha256:2e454690ebfc5e8b647fa1d744024e2af3966bfe40f7762776207ec34ee1cee7"
+        "source_sha": "sha256:adc0e9e13c88fcd1087b70c54646245811a767c63d2003e296a03226397efdd2"
       },
       {
         "path": "tests/test_integration.py",
