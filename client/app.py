@@ -681,6 +681,11 @@ def create_app() -> Flask:
                         headers={"Content-Disposition": 'attachment; filename="recovered.pdf"',
                                  "Cache-Control": "no-store"})
 
+    @app.get("/favicon.ico")
+    def favicon():
+        # browsers request this path on their own; serve the SVG icon (no 404 noise)
+        return app.send_static_file("img/favicon.svg")
+
     @app.get("/health")
     def health():
         return jsonify(status="ok", service="client")

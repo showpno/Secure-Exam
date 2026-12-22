@@ -478,3 +478,9 @@ def test_templates_have_no_inline_styles_or_scripts():
             if re.search(pat, html, re.I):
                 offenders.append((os.path.basename(path), pat))
     assert not offenders, offenders
+
+
+def test_favicon_served_and_linked(hw):
+    r = requests.get(hw["base"] + "/favicon.ico")
+    assert r.status_code == 200 and b"<svg" in r.content
+    assert 'rel="icon"' in requests.get(hw["base"] + "/login").text

@@ -20,13 +20,16 @@ _Living status. Updated each milestone with commands, results, and open items._
   dropping those spacing/layout rules. Replaced with CSS classes; regression test
   `test_templates_have_no_inline_styles_or_scripts`. Evidence, figures, report
   numbers and manifest regenerated from a fresh capture afterwards.
+- Second defect found: every first page load logged a 404 for `/favicon.ico`.
+  Added an SVG favicon (linked in `base.html`, also served at `/favicon.ico`)
+  and a test.
 - README rewritten for examiners (both platforms, exact steps, reset,
   troubleshooting); `scripts/tamper_record.py` added for the tamper step.
 
 ## Final hardening audit (Prompt 4)
 
 Audit of every requirement against `client/`, `storage/`, templates and tests;
-fixes implemented and covered by `tests/test_hardening.py` (55 tests):
+fixes implemented and covered by `tests/test_hardening.py` (56 tests):
 
 - **Storage authz**: `/directory` and `/pubkey/<login>` require a session;
   sessions expire (`SECUREEXAM_SESSION_TTL`, default 8 h); `/pubkey` returns role.
@@ -91,7 +94,7 @@ Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv
 
 ## Test suite
 
-`.venv/bin/python -m pytest -q` → **104 passed** (last run ≈ 33 s).
+`.venv/bin/python -m pytest -q` → **105 passed** (last run ≈ 33 s).
 
 | File | Tests | Covers |
 |---|---|---|
@@ -102,7 +105,7 @@ Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv
 | test_envelope.py | 9 | OAEP + four-block envelopes, tamper/AAD/wrong-key/version branches |
 | test_benchmark.py | 4 | toy-key break end to end; 2048 benchmark stop; cooperative cancel; altered block |
 | test_integration.py | 11 | live 4-role round trip, role isolation, tamper, raw attacker allowlist, Task-4 break + real benchmark |
-| test_hardening.py | 55 | IDOR, login/path validation, schema, tamper matrix, availability ≠ tamper, pins, job ownership, guards, perms |
+| test_hardening.py | 56 | IDOR, login/path validation, schema, tamper matrix, availability ≠ tamper, pins, job ownership, guards, perms |
 
 ## Task 4 — Semiprime Factorization Complexity Demonstration (captured evidence)
 

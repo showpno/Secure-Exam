@@ -103,7 +103,7 @@ Windows PowerShell:
 .venv\Scripts\python -m pytest
 ```
 
-Expected result: **104 passed** (about 35 s). The suite boots its own copies of
+Expected result: **105 passed** (about 35 s). The suite boots its own copies of
 both services on free ports with throw-away data, so it never touches your demo
 data and it does not need the demo running. It covers:
 
