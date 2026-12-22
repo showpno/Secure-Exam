@@ -86,6 +86,8 @@ def main() -> int:
         print("  SecureExam is running")
         print(f"  Open in your browser:  {url}")
         print("  To stop:               press Ctrl+C in this window")
+        print("  First time:            register 4 accounts, then follow each 'Next step'")
+        print("  Illustrated guide:     Instructor_User_Guide.html (in this folder)")
         print("=" * 62, flush=True)
         desktop = os.name == "nt" or sys.platform == "darwin" or \
             os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")

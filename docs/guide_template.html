@@ -57,7 +57,7 @@ footer{border-top:1px solid var(--rule);margin-top:40px;padding:22px 0 44px;colo
   <p>SecureExam sends an exam question paper from a teacher to an exam controller so that nobody else can read or change it. An attacker screen then tries to break it. This page covers installing, running and testing everything. It works offline.</p>
 </header>
 <nav aria-label="Contents"><div class="wrap">
-  <a href="#overview">Overview</a><a href="#start">Install and run</a><a href="#s1">Screen 1</a><a href="#s2">Screen 2</a><a href="#s3">Screen 3</a><a href="#s4">Screen 4</a><a href="#reset">Reset</a><a href="#help">Troubleshooting</a><a href="#code">Where in the code</a>
+  <a href="#overview">Overview</a><a href="#start">Install and run</a><a href="#follow">Hints</a><a href="#s1">Screen 1</a><a href="#s2">Screen 2</a><a href="#s3">Screen 3</a><a href="#s4">Screen 4</a><a href="#reset">Reset</a><a href="#help">Troubleshooting</a><a href="#code">Where in the code</a>
 </div></nav>
 
 <main class="wrap">
@@ -113,6 +113,12 @@ footer{border-top:1px solid var(--rule);margin-top:40px;padding:22px 0 44px;colo
     <p>When the window says <b>SecureExam is running</b>, open <a href="http://127.0.0.1:5001">http://127.0.0.1:5001</a>. On Windows and macOS the browser opens by itself. Keep the window open while you test. Press <b>Ctrl+C</b> in it to stop.</p>
     <p style="margin:0">The tests use their own temporary data and never touch what you create in the browser.</p>
   </div>
+</section>
+
+<section id="follow">
+  <h2>Follow the on-screen hints</h2>
+  <p class="intro">Every screen has a <b>Next step</b> box that says what to do now, based on what you have already done. Key fingerprints, record IDs, digests, recovered values and the tamper command have a <b>Copy</b> button.</p>
+  <div class="card"><p style="margin:0"><b>The whole demo:</b> register 4 accounts &rarr; send a paper to each controller &rarr; verify and download &rarr; tamper and see it blocked &rarr; run both <b>Try to break</b> attacks.</p></div>
 </section>
 
 <section id="s1">
@@ -211,7 +217,7 @@ footer{border-top:1px solid var(--rule);margin-top:40px;padding:22px 0 44px;colo
       <h3>Try the 2048-bit real key</h3>
       <ol class="steps">
         <li>On the intercept marked <b>Real key</b>, click <b>Try to break</b>.</li>
-        <li>Wait <b>60 seconds</b>. Stay on the page: reloading clears the results.</li>
+        <li>Wait <b>60 seconds</b>. You can reload the page; the results stay.</li>
         <li>Scroll down to <b>Comparison</b>.</li>
       </ol>
       <p class="see"><b>You should see:</b> <i>No, stopped at 60 s</i>, the divisions completed, and the estimate of about 2<sup>1024</sup> divisions for a full search.</p>

@@ -8,6 +8,11 @@ intercepted: the encrypted paper and its public framing, the encrypted AES key,
 and the recipient's public key (n, e). No names, filenames, signatures, digests
 or private material. Using only these values, try to recover the paper.</p>
 
+<div class="next-step" id="tour" role="note"><span class="next-label">Next step</span>
+  <span id="tour-text">{% if not feed %}Nothing has been intercepted yet. Sign out and send a paper as the Teacher.
+  {% else %}Click <strong>Try to break</strong> on an intercept.{% endif %}</span>
+</div>
+
 {% for row in feed %}
 <div class="panel" data-row="{{ row.row }}">
   <div class="intercept-head">
@@ -25,23 +30,23 @@ or private material. Using only these values, try to recover the paper.</p>
 
   <details class="long">
     <summary>Encrypted paper (nonce · ciphertext · tag)</summary>
-    <pre>{{ row.encrypted_paper.framed_hex }}</pre>
+    <pre data-copy="encrypted paper">{{ row.encrypted_paper.framed_hex }}</pre>
   </details>
   {% if row.is_weak_test_key %}
   <details class="long">
     <summary>Encrypted AES key — four blocks c₁..c₄</summary>
-    <pre>{% for b in row.encrypted_key_blocks %}c{{ loop.index }} = {{ b }}
+    <pre data-copy="four key blocks">{% for b in row.encrypted_key_blocks %}c{{ loop.index }} = {{ b }}
 {% endfor %}</pre>
   </details>
   {% else %}
   <details class="long">
     <summary>Encrypted AES key (RSA-OAEP)</summary>
-    <pre>{{ row.encrypted_aes_key_hex }}</pre>
+    <pre data-copy="encrypted AES key">{{ row.encrypted_aes_key_hex }}</pre>
   </details>
   {% endif %}
   <details class="long">
     <summary>Recipient public modulus n</summary>
-    <pre>{{ row.recipient_public_key.n }}</pre>
+    <pre data-copy="modulus n">{{ row.recipient_public_key.n }}</pre>
   </details>
 
   <div class="row-actions">

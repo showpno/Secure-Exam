@@ -10,9 +10,9 @@
   <div class="step"><span class="k"><span class="check">✓</span>{{ text }}</span><span class="v">{{ val }}</span></div>
   {% endfor %}
   <div class="kv">
-    <span class="label">Record</span><span class="mono">{{ record_id }}</span>
+    <span class="label">Record</span><span class="mono" data-copy="record ID">{{ record_id }}</span>
     <span class="label">Size</span><span class="mono">{{ size }} bytes</span>
-    <span class="label">SHA-256</span><span class="mono">{{ digest }}</span>
+    <span class="label">SHA-256</span><span class="mono" data-copy="SHA-256 digest">{{ digest }}</span>
   </div>
   {% if preview %}
   <p class="eyebrow">Paper contents (text view, decrypted in memory)</p>

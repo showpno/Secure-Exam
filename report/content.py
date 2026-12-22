@@ -452,6 +452,11 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
         "visible, long ciphertext is kept in expand/collapse panels so it cannot widen "
         "the page, and the layout reflows to tablet and mobile widths. A restrictive "
         "Content-Security-Policy and no-store responses are set on every page."))
+    story.append(P(
+        "To support a first-time user, each screen carries a short <i>Next step</i> hint "
+        "derived from what has actually been done in that browser, identifiers can be "
+        "copied with one button, and attack results survive a page reload. The hints are "
+        "advice only: no permission or verification decision depends on them."))
     story.append(figure(A("fig_mobile.png"),
         "The Attacker screen at 390&times;844 (mobile, top of page): intercepted values stack and "
         "remain legible; long ciphertext stays inside collapsible panels.",

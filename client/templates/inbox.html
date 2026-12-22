@@ -10,6 +10,16 @@ the ElGamal signature all check out against the pinned sender key.</p>
 <span class="help">Papers to this account use the deliberately weak four-block format.</span></p>{% endif %}
 {% if storage_error %}<div class="error-box" role="status">{{ storage_error }} This is
 not evidence of tampering.</div>{% endif %}
+{% if not storage_error %}
+<div class="next-step" role="note"><span class="next-label">Next step</span>
+  {% if not rows %}No paper has arrived. Sign out, sign in as the Teacher and send one to <strong>{{ sess.login }}</strong>.
+  {% elif 'Tampered' in statuses %}The modified paper is blocked, as it should be. <strong>Sign out</strong>, then sign in as the Attacker.
+  {% elif weak %}Click <strong>Open verified paper</strong>. Then sign out and sign in as the Attacker to break this weak key.
+  {% else %}Click <strong>Open verified paper</strong>. To test tamper blocking, run this in a second
+  terminal in the project folder, then reload this page:
+  <code class="cmdline" data-copy="command">{{ tamper_command }}</code>{% endif %}
+</div>
+{% endif %}
 <div class="panel">
   <div class="table-wrap">
   <table>
@@ -17,7 +27,7 @@ not evidence of tampering.</div>{% endif %}
     <tbody>
     {% for r in rows %}
       <tr>
-        <td class="mono">{{ r.record_id }}</td>
+        <td class="mono"><span data-copy="record ID">{{ r.record_id }}</span></td>
         <td>{{ r.sender }}</td>
         <td class="mono">{{ r.alg }}</td>
         <td>

@@ -10,9 +10,29 @@
     });
   }
 
-  function cell(label, val) {
-    return '<div class="cell"><div class="label">' + esc(label) +
-      '</div><div class="val">' + esc(val) + "</div></div>";
+  function cell(label, val, copyable) {
+    return '<div class="cell"><div class="label">' + esc(label) + '</div><div class="val"' +
+      (copyable ? ' data-copy="' + esc(label) + '"' : "") + ">" + esc(val) + "</div></div>";
+  }
+
+  // ---- "Next step" banner, driven only by results that really arrived ----
+  var finished = { toy: false, real: false };
+  function guide() {
+    var text = document.getElementById("tour-text");
+    var weak = document.querySelector('.try-break[data-weak="1"]');
+    var real = document.querySelector('.try-break[data-weak="0"]');
+    if (!text || (!weak && !real)) return;
+    if (weak && !finished.toy) {
+      text.textContent = "Click Try to break on the intercept marked Weak test key.";
+    } else if (real && !finished.real) {
+      text.textContent = "Now click Try to break on the intercept marked Real key. It runs for up to 60 seconds; then see Comparison below.";
+    } else if (!weak) {
+      text.textContent = "Send a paper to the Test Controller to also see a weak key broken.";
+    } else if (!real) {
+      text.textContent = "Send a paper to the Exam Controller to also try a real 2048-bit key.";
+    } else {
+      text.textContent = "Evaluation complete: the Comparison table below shows both results.";
+    }
   }
 
   function updateComparison(row) {
@@ -31,10 +51,10 @@
   function renderToy(container, job) {
     var r = job.result;
     var html = '<div class="result-grid">';
-    html += cell("Prime p", r.p);
-    html += cell("Prime q", r.q);
-    html += cell("Private exponent d", r.d);
-    html += cell("Recovered AES key", r.aes_key_hex);
+    html += cell("Prime p", r.p, true);
+    html += cell("Prime q", r.q, true);
+    html += cell("Private exponent d", r.d, true);
+    html += cell("Recovered AES key", r.aes_key_hex, true);
     html += cell("Trial divisions", r.divisions);
     html += cell("Factor time (s)", Number(r.factor_seconds).toFixed(4));
     html += cell("Total recover time (s)", Number(r.total_seconds).toFixed(4));
@@ -68,6 +88,10 @@
     fetch("/attacker/job/" + encodeURIComponent(jobId))
       .then(function (r) { return r.json(); })
       .then(function (job) {
+        if (!job.status) {           // unknown job (restart) or session ended
+          forget(row);
+          throw (job.error || "the result is no longer available");
+        }
         job.job_id = jobId;
         if (job.status === "running") {
           if (!weak) benchMsg.textContent = "Benchmarking the 2048-bit key (up to 60 s)…";
@@ -82,7 +106,10 @@
         }
         if (job.kind === "toy") renderToy(resultEl, job);
         else renderReal(resultEl, job);
+        window.addCopyButtons(resultEl);
         updateComparison(job.table_row);
+        finished[job.kind] = true;
+        guide();
       })
       .catch(function (e) {
         spinnerEl.style.display = "none";
@@ -90,6 +117,35 @@
         resultEl.innerHTML = '<div class="error-box">Attack request failed: ' + esc(e) + "</div>";
       });
   }
+
+  // Job ids are remembered for this tab so a reload keeps the results. The
+  // server still checks that the signed-in attacker owns each job.
+  function remember(row, jobId) { try { sessionStorage.setItem("se-job-" + row, jobId); } catch (e) {} }
+  function forget(row) { try { sessionStorage.removeItem("se-job-" + row); } catch (e) {} }
+  function recall(row) { try { return sessionStorage.getItem("se-job-" + row); } catch (e) { return null; } }
+
+  function parts(btn) {
+    var row = btn.getAttribute("data-row");
+    return { row: row, weak: btn.getAttribute("data-weak") === "1",
+      spinner: document.querySelector('.benchmarking[data-for="' + row + '"]'),
+      result: document.querySelector('.break-result[data-for="' + row + '"]') };
+  }
+
+  document.querySelectorAll(".try-break").forEach(function (btn) {
+    var saved = recall(btn.getAttribute("data-row"));
+    if (!saved) return;
+    var p = parts(btn);
+    fetch("/attacker/job/" + encodeURIComponent(saved))
+      .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
+      .then(function () {
+        p.spinner.style.display = "flex";
+        btn.disabled = true;
+        poll(saved, p.row, p.weak, p.spinner, p.result, btn, p.spinner.querySelector(".bench-msg"));
+      })
+      .catch(function () { forget(p.row); });
+  });
+
+  guide();
 
   document.querySelectorAll(".try-break").forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -110,6 +166,7 @@
         .then(function (r) { return r.json(); })
         .then(function (resp) {
           if (!resp.job_id) throw (resp.error || "request refused");
+          remember(row, resp.job_id);
           poll(resp.job_id, row, weak, spinnerEl, resultEl, btn, benchMsg);
         })
         .catch(function (e) {

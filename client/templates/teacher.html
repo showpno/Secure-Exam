@@ -6,6 +6,16 @@
 <p class="lead">Select a PDF and a recipient controller. The paper is hashed,
 signed, encrypted, and the AES key wrapped to the recipient — only the sealed
 envelope is stored.</p>
+<div class="next-step" role="note"><span class="next-label">Next step</span>
+  {% set exam = controllers|selectattr('role','equalto','exam_controller')|list %}
+  {% set test = controllers|selectattr('role','equalto','test_controller')|list %}
+  {% if not exam and not test %}No controller exists yet. Sign out and register the Exam Controller and Test Controller.
+  {% elif exam and not tour.get('sent_exam_controller') %}Under <strong>Send to</strong> choose <strong>{{ exam[0].login }}</strong> (Exam Controller) and click <strong>Seal and send</strong>.
+  {% elif test and not tour.get('sent_test_controller') %}Now send a second paper to <strong>{{ test[0].login }}</strong> (the weak test key).
+  {% elif exam and test %}Both controllers have a paper. <strong>Sign out</strong>, then sign in as <strong>{{ tour.get('sent_exam_controller') }}</strong> to verify it.
+  {% elif exam %}Register a Test Controller too, so the attack on a weak key can be shown.
+  {% else %}Register an Exam Controller too, so a real 2048-bit paper can be verified.{% endif %}
+</div>
 <div class="grid-2">
   <div class="panel">
     <form method="post" action="{{ url_for('teacher_dispatch_post') }}" enctype="multipart/form-data">
@@ -36,7 +46,7 @@ envelope is stored.</p>
     {% if receipt %}
     <div class="kv">
       <span class="label">Recipient</span><span class="mono">{{ receipt.recipient }}</span>
-      <span class="label">Fingerprint</span><span class="mono">{{ receipt.recipient_fpr }}</span>
+      <span class="label">Fingerprint</span><span class="mono" data-copy="Fingerprint">{{ receipt.recipient_fpr }}</span>
       <span class="label">File</span><span class="mono">{{ receipt.filename }}</span>
       <span class="label">Format</span><span class="mono">{{ receipt.alg }}</span>
     </div>
@@ -46,8 +56,8 @@ envelope is stored.</p>
     {% endfor %}
     <hr class="hr">
     <div class="kv">
-      <span class="label">Record ID</span><span class="mono">{{ receipt.record_id }}</span>
-      <span class="label">Receipt ID</span><span class="mono">{{ receipt.receipt_id }}</span>
+      <span class="label">Record ID</span><span class="mono" data-copy="Record ID">{{ receipt.record_id }}</span>
+      <span class="label">Receipt ID</span><span class="mono" data-copy="Receipt ID">{{ receipt.receipt_id }}</span>
     </div>
     <p class="pill secure mt-10">Uploaded. Only the encrypted paper is stored.</p>
     {% else %}

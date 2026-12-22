@@ -148,6 +148,10 @@ def _bundle_path(login: str) -> str:
     return os.path.join(_profile_dir(login), "bundle.json")
 
 
+class SessionExpired(Exception):
+    """Storage rejected the session token of a signed-in user."""
+
+
 def _storage(method: str, path: str, token: str | None = None, **kw):
     headers = kw.pop("headers", {})
     if token:
@@ -157,7 +161,12 @@ def _storage(method: str, path: str, token: str | None = None, **kw):
     # on a campus or office machine would otherwise swallow these requests.
     with requests.Session() as http:
         http.trust_env = False
-        return http.request(method, STORAGE_URL + path, headers=headers, timeout=10, **kw)
+        resp = http.request(method, STORAGE_URL + path, headers=headers, timeout=10, **kw)
+    # A token storage no longer knows (it restarted, or the session timed out)
+    # must not look like "no papers": send the user back to sign in.
+    if token and resp.status_code == 401:
+        raise SessionExpired()
+    return resp
 
 
 ERROR_PAGES = {
@@ -220,6 +229,7 @@ def create_app() -> Flask:
             "csrf_token": session["csrf_token"],
             "sess": g.get("sess"),
             "role_labels": ROLE_LABELS,
+            "tour": _tour(),          # every page that shows a hint needs it
         }
 
     def _login_session(login, role, full_name, token, payload):
@@ -244,6 +254,40 @@ def create_app() -> Flask:
         if role and s["role"] != role:
             abort(403)
         return s
+
+    @app.errorhandler(SessionExpired)
+    def _expired(_exc):
+        _STORE.pop(session.get("sid"), None)
+        _clear_session()
+        if request.endpoint in ("attacker_break", "attacker_job"):
+            return jsonify(error="Your session ended. Sign in again."), 401
+        flash("Your session ended because the storage service restarted or it timed out. "
+              "Sign in again.", "warn")
+        return redirect(url_for("login"))
+
+    # ---------- guided tour ----------
+    # "tour" remembers, for this browser only, which demo steps were done so the
+    # screens can suggest the next one. It holds login names, never keys, and is
+    # only advice: no permission or verification result depends on it.
+    def _clear_session():
+        tour = session.get("tour")
+        session.clear()
+        if tour:
+            session["tour"] = tour
+
+    def _tour() -> dict:
+        t = session.get("tour")
+        return dict(t) if isinstance(t, dict) else {}
+
+    def _tour_set(key, login):
+        t = _tour()
+        t[key] = login
+        session["tour"] = t
+
+    def _tamper_command(login):
+        cmd = (r".venv\Scripts\python scripts\tamper_record.py" if os.name == "nt"
+               else ".venv/bin/python scripts/tamper_record.py")
+        return cmd if login == "examctl" else f"{cmd} --to {login}"
 
     # ---------- readable errors ----------
     @app.errorhandler(HTTPException)
@@ -376,15 +420,23 @@ def create_app() -> Flask:
             return render_template("register.html", error=(
                 f"Storage refused the registration ({status}); nothing was saved. "
                 "Please try again.")), 502
+        _tour_set(role, login)
+        done = _tour()
+        checklist = [(r_, ROLE_LABELS[r_], done.get(r_)) for r_ in ROLE_LABELS]
         return render_template("register_done.html", login=login, role=role, steps=steps,
-                               rsa_fpr=rsa_fpr, eg_fpr=eg_fpr)
+                               rsa_fpr=rsa_fpr, eg_fpr=eg_fpr, checklist=checklist,
+                               next_role=next((c for c in checklist if not c[2]), None))
 
     # ---------- login / logout ----------
     @app.get("/login")
     def login():
         if "csrf_token" not in session:
             session["csrf_token"] = pysecrets.token_hex(16)
-        return render_template("login.html", error=None)
+        try:
+            first_time = not os.listdir(PROFILES_DIR)
+        except OSError:
+            first_time = True
+        return render_template("login.html", error=None, first_time=first_time)
 
     @app.post("/login")
     def login_post():
@@ -418,11 +470,11 @@ def create_app() -> Flask:
         if s:
             try:
                 _storage("POST", "/logout", token=s["token"])
-            except requests.RequestException:
+            except (requests.RequestException, SessionExpired):
                 pass
             sid = session.get("sid")
             _STORE.pop(sid, None)
-        session.clear()
+        _clear_session()
         return redirect(url_for("login"))
 
     # ---------- pinning helper ----------
@@ -552,6 +604,7 @@ def create_app() -> Flask:
             dr = {"entries": []}
         controllers = [e for e in dr.get("entries", []) if e["role"] in CONTROLLER_ROLES]
         session["dispatch_nonce"] = pysecrets.token_hex(8)
+        _tour_set("sent_" + recip["role"], recipient)
         return render_template("teacher.html", controllers=controllers,
                                dispatch_nonce=session["dispatch_nonce"], receipt=receipt)
 
@@ -629,6 +682,8 @@ def create_app() -> Flask:
                          "alg": rec.get("alg"), "status": status,
                          "filename": res.filename if res else None})
         return render_template("inbox.html", rows=rows, storage_error=storage_error,
+                               tamper_command=_tamper_command(s["login"]),
+                               statuses={r_["status"] for r_ in rows},
                                weak=(s["role"] == "test_controller"))
 
     @app.get("/paper/<record_id>")

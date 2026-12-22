@@ -7,13 +7,22 @@
   <div class="kv">
     <span class="label">Login</span><span class="mono">{{ login }}</span>
     <span class="label">Role</span><span>{{ role_labels[role] }}</span>
-    {% if rsa_fpr %}<span class="label">RSA fingerprint</span><span class="mono">{{ rsa_fpr }}</span>{% endif %}
-    {% if eg_fpr %}<span class="label">ElGamal fingerprint</span><span class="mono">{{ eg_fpr }}</span>{% endif %}
+    {% if rsa_fpr %}<span class="label">RSA fingerprint</span><span class="mono" data-copy="RSA fingerprint">{{ rsa_fpr }}</span>{% endif %}
+    {% if eg_fpr %}<span class="label">ElGamal fingerprint</span><span class="mono" data-copy="ElGamal fingerprint">{{ eg_fpr }}</span>{% endif %}
   </div>
   <hr class="hr">
   {% for text, ok in steps %}
   <div class="step"><span class="k"><span class="check">✓</span>{{ text }}</span></div>
   {% endfor %}
+</div>
+<div class="next-step" role="note"><span class="next-label">Next step</span>
+  {% if next_role %}Create the <strong>{{ next_role[1] }}</strong> account.
+  {% else %}All four roles are ready. Sign in as the Teacher to send a paper.{% endif %}
+  <ul class="checklist">
+    {% for r, label, who in checklist %}
+    <li class="{{ 'done' if who else 'todo' }}">{{ '✓' if who else '○' }} {{ label }}{% if who %}: <span class="mono">{{ who }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
 </div>
 <div class="panel">
   <p class="eyebrow mt-0">Keep your bundle safe</p>

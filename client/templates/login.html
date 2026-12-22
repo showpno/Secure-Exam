@@ -4,6 +4,14 @@
 <p class="eyebrow">Examination office</p>
 <h1>Sign in to the dispatch register</h1>
 <p class="lead">Unlock your local key bundle. Your passphrase never leaves this machine.</p>
+<div class="next-step" role="note"><span class="next-label">Next step</span>
+  {% if first_time %}Start by creating the four demo accounts:
+  <a class="touch" href="{{ url_for('register_form') }}">Register and generate keys</a>.
+  {% elif tour.get('sent_exam_controller') %}Sign in as the Exam Controller
+  (<strong>{{ tour.get('sent_exam_controller') }}</strong>) to verify the paper.
+  {% elif tour.get('teacher') %}Sign in as the Teacher (<strong>{{ tour.get('teacher') }}</strong>) to send a paper.
+  {% else %}Sign in as your Teacher account to send a paper to each controller.{% endif %}
+</div>
 <div class="grid-2">
   <div class="panel">
     {% if error %}<div class="error-box" role="alert">{{ error }}</div>{% endif %}

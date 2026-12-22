@@ -47,7 +47,7 @@ download the Python packages.
    .venv\Scripts\python -m pip install -r requirements.txt
    ```
 
-5. Run the tests. Expect **112 passed**.
+5. Run the tests. Expect **116 passed**.
 
    ```powershell
    .venv\Scripts\python -m pytest -v
@@ -91,7 +91,7 @@ Shortcut: double-click `run_demo.bat`. It does steps 3, 4 and 6 for you.
    .venv/bin/python -m pip install -r requirements.txt
    ```
 
-5. Run the tests. Expect **112 passed**.
+5. Run the tests. Expect **116 passed**.
 
    ```bash
    .venv/bin/python -m pytest -v
@@ -111,6 +111,13 @@ When the window says **SecureExam is running**, open **http://127.0.0.1:5001**. 
 the window open while you test, and press **Ctrl+C** in it to stop.
 
 ## Visual walkthrough
+
+Every screen has a **Next step** box that says what to do now, based on what you
+have already done. Fingerprints, record IDs, digests, recovered values and the
+tamper command have a **Copy** button.
+
+**The whole demo:** register 4 accounts → send a paper to each controller → verify
+and download → tamper and see it blocked → run both **Try to break** attacks.
 
 ### Screen 1: Registration and key generation
 
@@ -182,7 +189,7 @@ the window open while you test, and press **Ctrl+C** in it to stop.
    seconds it shows p, q, d, the AES key, the divisions, the time and the paper.
 3. Click **Download recovered paper**.
 4. On the intercept marked **Real key**, click **Try to break** and wait **60
-   seconds**. Stay on the page: reloading clears the results.
+   seconds**. You can reload the page; the results stay.
 5. Scroll down to **Comparison**:
 
 | Target key | n size | Factored? | Result |

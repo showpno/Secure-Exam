@@ -10,6 +10,12 @@ _Living status. Updated each milestone with commands, results, and open items._
 - Run tests: `.venv/bin/python -m pytest -q`
 - Launch demo: `./run_demo.sh` (POSIX) or `./run_demo.ps1` (Windows).
 
+## User-experience pass
+
+- "Next step" hints on every screen, Copy buttons, attack results kept across a
+  reload, and an expired storage session now returns to sign-in instead of
+  showing empty lists.
+
 ## Cold-start review
 
 - One shared launcher, `scripts/launch.py`, used by `run_demo.sh`, `run_demo.ps1`
@@ -103,7 +109,7 @@ Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv
 
 ## Test suite
 
-`.venv/bin/python -m pytest -q` → **112 passed** (last run ≈ 33 s).
+`.venv/bin/python -m pytest -q` → **116 passed** (last run ≈ 33 s).
 
 | File | Tests | Covers |
 |---|---|---|
@@ -114,6 +120,7 @@ Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv
 | test_envelope.py | 9 | OAEP + four-block envelopes, tamper/AAD/wrong-key/version branches |
 | test_benchmark.py | 4 | toy-key break end to end; 2048 benchmark stop; cooperative cancel; altered block |
 | test_integration.py | 11 | live 4-role round trip, role isolation, tamper, raw attacker allowlist, Task-4 break + real benchmark |
+| test_ux.py | 4 | guided hints, copy hooks, expired session, failed sign-in |
 | test_hardening.py | 63 | IDOR, login/path validation, schema, tamper matrix, availability ≠ tamper, pins, job ownership, guards, perms |
 
 ## Task 4 — Semiprime Factorization Complexity Demonstration (captured evidence)

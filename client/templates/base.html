@@ -54,6 +54,7 @@
     <span class="ref">Ref. SE/{{ sess.login if sess else 'GUEST' }}</span>
   </div>
 </footer>
+<script src="{{ url_for('static', filename='js/copy.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
