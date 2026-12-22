@@ -317,7 +317,7 @@ client/            local client app (loopback 5001)
   pdfpreview.py    in-memory text view of a decrypted PDF (no temp files)
   templates/ static/   registrar's-dispatch-book UI
 storage/           storage service (loopback 5002, SQLite)
-docs/              requirements matrix, architecture, protocol, milestone notes
+docs/              requirements matrix, architecture, protocol
 tests/             pytest suite (unit + live integration + hardening)
 evidence/          screenshots, manifest.json, security_inspection.json
 report/            ReportLab sources of the report (the PDF is handed in separately)
