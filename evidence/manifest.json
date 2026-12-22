@@ -1,7 +1,7 @@
 {
   "project": "SecureExam",
-  "generated_at": "2026-12-22T05:09:55.907285+00:00",
-  "source_revision": "1a46f6291441b5bb9ee3750e54421c80bf94ec02",
+  "generated_at": "2026-12-22T05:31:00.888289+00:00",
+  "source_revision": "7569683e095fbfae3a2c38bfb0771d00dcd1f3ce",
   "environment": {
     "python": "3.12.3",
     "platform": "Linux-6.18.44-fc-v4990-x86_64-with-glibc2.39",
@@ -11,7 +11,7 @@
   "note": "All figures in Task-4 evidence come from actual runs of client/rsa_complexity_benchmark.py. Nothing is fabricated, hard-coded, simulated, or estimated in place of a measurement, except the explicitly-labelled asymptotic sqrt(n) ~= 2^1024 estimate. All identities and papers are synthetic.",
   "test_suite": {
     "command": ".venv/bin/python -m pytest -q",
-    "total_passed": 117,
+    "total_passed": 121,
     "total_failed": 0,
     "files": [
       {
@@ -55,6 +55,11 @@
         "source_sha": "sha256:adc0e9e13c88fcd1087b70c54646245811a767c63d2003e296a03226397efdd2"
       },
       {
+        "path": "tests/test_demo_seed.py",
+        "covers": "ready-made demo accounts: keys, pins, empty inboxes, sign-in box, reset",
+        "source_sha": "sha256:f875c16508f27d1e4b25e78c86b572ffd8a397ca31d488ff7c334d8686620a42"
+      },
+      {
         "path": "tests/test_integration.py",
         "covers": "live four-role round trip, role isolation, tamper, raw attacker allowlist, Task-4 break + real benchmark",
         "source_sha": "sha256:7e1eeb67f0c7415e9601e3478e2c433be698cf8f09a40d6a089f67409cb6e5fd"
@@ -62,6 +67,16 @@
     ]
   },
   "screenshots": [
+    {
+      "file": "evidence/screenshots/09_login.png",
+      "description": "Sign-in page with the ready-made demo accounts",
+      "requirement_tag": "REG",
+      "command": "scripts/capture_evidence.py (Playwright, Chromium)",
+      "viewport": "1440x900",
+      "device_scale_factor": 2,
+      "sha": "sha256:6804e415d7757129eb53dd2a86b45f995e35f56a46bfe48c873341a91d0b8c18",
+      "captured": true
+    },
     {
       "file": "evidence/screenshots/01_register.png",
       "description": "Screen 1 \u2014 registration form (role selection)",
@@ -79,7 +94,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:9e480a686ab8ab354a87bd6b9f7c9ec3efc08e25d5b2725aca7068c14d7d122f",
+      "sha": "sha256:71d0b135f62e57f145679cd7d542c8f07bbb2fc5f616fe0412434e16e7c770d9",
       "captured": true
     },
     {
@@ -89,7 +104,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:e5d2e95709c1bb81a1aa0533d644bc2f6ca2fb4f19a9eb44af323be052458a34",
+      "sha": "sha256:ef41872751702d91585a278701997c18092c872873fbf00ff0554f84c67d14cf",
       "captured": true
     },
     {
@@ -99,7 +114,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:0dd816bb9e5d239e1a2b1202b88d00b59fb3eb959db8d711c3f8fa9731b55709",
+      "sha": "sha256:2049ee407c50534fa66c1f7e9adb057bce71382978acd547749fea49e7588477",
       "captured": true
     },
     {
@@ -109,7 +124,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:2870f4b6250c413031b39e8e696a72fe633540aa9388e9064544d5cb8c56c879",
+      "sha": "sha256:69c1ec3292a42a22c9c87d0013b0d26c3a11ceb4584dd0681b7983222782518e",
       "captured": true
     },
     {
@@ -119,7 +134,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:eb9b93c963cebd0503067396306d65df483e046949c0bdd1777026bd3fb8d8fb",
+      "sha": "sha256:6510fe58f3c9c120a216fd993e8284e705513cbdd0ab3d64ac867e6c46696732",
       "captured": true
     },
     {
@@ -129,7 +144,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:2a8da48c9a5828cc40671d56e729721e3960afe255b94a18bd50fc577dd3e2dd",
+      "sha": "sha256:3183af9002456234b9cc79a78714ca26cb50bd565b33d61b8ea62264c4dac05f",
       "captured": true
     },
     {
@@ -139,7 +154,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:68ab508b38c6a84e37dd66d7a04f227f7e5f56ab0486fdeb9b2c8fb06e5155f1",
+      "sha": "sha256:1e8be24d26621f21dc451d756f42be95cfc7a3dbe86db068be52e0e66f0b2945",
       "captured": true
     },
     {
@@ -149,7 +164,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1024x768",
       "device_scale_factor": 2,
-      "sha": "sha256:4cc94b2452cdb1ed5a72d31d0d7c7593da1182718f2d737e07fb45cdcc17a64e",
+      "sha": "sha256:e7750968f027017cfd58b7427d08de41bd243fe3e0417710072c88a94f43b793",
       "captured": true
     },
     {
@@ -159,7 +174,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "390x844",
       "device_scale_factor": 2,
-      "sha": "sha256:d1bc00ebf01506266b0eb82851e40e3f2d0b6a832623ab526846ace3597ebd59",
+      "sha": "sha256:9ccc1f001f287e53e502e64e359f7cfe674cb327f07d4d1a4f7f8fbbc2e3d0f8",
       "captured": true
     },
     {
@@ -169,7 +184,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1024x768",
       "device_scale_factor": 2,
-      "sha": "sha256:a55fee25d72ffc6618fb388b2ae263423d05b831835bcc54a65b5387b3c5d829",
+      "sha": "sha256:7c46eb9023b15612b16854bf8bd71290a7488e978accb9b291958d3301881ea1",
       "captured": true
     },
     {
@@ -179,7 +194,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "390x844",
       "device_scale_factor": 2,
-      "sha": "sha256:8b8461f45bbf9014103f9398ed5998a6903503200262e8dfa15988a0cd9ba52e",
+      "sha": "sha256:fee920b6260d090c604a4e5e207824ca40d322915691e9fb05c961893ab013d3",
       "captured": true
     }
   ],
@@ -193,13 +208,13 @@
       "marks": 3,
       "status": "demonstrated",
       "evidence": "evidence/screenshots/06_break.png; tests/test_benchmark.py::test_toy_key_broken_end_to_end; tests/test_integration.py::test_try_to_break_weak_key_end_to_end",
-      "sample_run": "p=15954101 q=16299137 d=227573463977473 key=2d1f9384d20386dd6514a3fec1fe58f0 divisions=7977050 factor=0.3953s total=0.3955s paper=2379B (final captured run; fresh keys each run)"
+      "sample_run": "p=14294041 q=14604641 d=52443859996673 key=1aa6d754d8fd7ee7baa009fcf00a258b divisions=7147020 factor=0.3914s total=0.3917s paper=2392B (final captured run; fresh keys each run)"
     },
     "real_key_resists_60s": {
       "marks": 1,
       "status": "demonstrated",
       "evidence": "evidence/screenshots/07_table.png; tests/test_integration.py::test_real_key_benchmark_async_and_stops",
-      "sample_run": "2048-bit n not factored; 149,250,000 divisions in 60.00s; estimate sqrt(n)~=2^1024 (labelled asymptotic estimate)"
+      "sample_run": "2048-bit n not factored; 147,000,000 divisions in 60.00s; estimate sqrt(n)~=2^1024 (labelled asymptotic estimate)"
     }
   },
   "security_inspection": {

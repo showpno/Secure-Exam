@@ -10,28 +10,28 @@
   },
   "bundles": [
     {
-      "file": "client/profiles/teacher1/bundle.json",
+      "file": "client/profiles/teacher_demo/bundle.json",
       "kdf": "argon2id",
       "cipher": "aes-128-gcm",
       "plaintext_key_material": "NONE",
       "mode": "0o600"
     },
     {
-      "file": "client/profiles/attacker1/bundle.json",
+      "file": "client/profiles/test_controller/bundle.json",
       "kdf": "argon2id",
       "cipher": "aes-128-gcm",
       "plaintext_key_material": "NONE",
       "mode": "0o600"
     },
     {
-      "file": "client/profiles/examctl/bundle.json",
+      "file": "client/profiles/exam_controller/bundle.json",
       "kdf": "argon2id",
       "cipher": "aes-128-gcm",
       "plaintext_key_material": "NONE",
       "mode": "0o600"
     },
     {
-      "file": "client/profiles/testctl/bundle.json",
+      "file": "client/profiles/attacker_demo/bundle.json",
       "kdf": "argon2id",
       "cipher": "aes-128-gcm",
       "plaintext_key_material": "NONE",
@@ -40,4 +40,3 @@
   ],
   "limits": "Static inspection of DB rows, bundle files and provided logs only. Does not observe process memory (plaintext legitimately lives in client RAM while a paper is open) or OS-level swap. Same-machine isolation is the trust boundary; a compromised client host sees plaintext."
 }
-INSPECTION OK

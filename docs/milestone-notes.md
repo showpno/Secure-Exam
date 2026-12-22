@@ -134,5 +134,5 @@ Three ways. The engine (`rsa_complexity_benchmark.py`) computes every value from
 the intercepted record at call time — no fixtures of expected answers. The tests
 generate a FRESH toy key each run and assert the recovered d, AES key and paper
 match what was actually sent, so a hard-coded answer would fail. And the captured
-real-key run shows 149 million divisions in 60 s factoring nothing — a number you
+real-key run shows 147 million divisions in 60 s factoring nothing — a number you
 can only get by actually running the loop.
