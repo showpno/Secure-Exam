@@ -47,6 +47,7 @@ from .keys import (
 from .rsa_complexity_benchmark import factor_toy_semiprime, benchmark_2048_semiprime
 from .pdfpreview import pdf_text_preview
 from .samplepdf import build_text_pdf
+from . import demo
 
 CLIENT_PORT = int(os.environ.get("SECUREEXAM_CLIENT_PORT", "5001"))
 STORAGE_PORT = int(os.environ.get("SECUREEXAM_STORAGE_PORT", "5002"))
@@ -230,6 +231,7 @@ def create_app() -> Flask:
             "sess": g.get("sess"),
             "role_labels": ROLE_LABELS,
             "tour": _tour(),          # every page that shows a hint needs it
+            "demo_box": _demo_box if request.endpoint in ("login", "login_post") else lambda: None,
         }
 
     def _login_session(login, role, full_name, token, payload):
@@ -265,6 +267,14 @@ def create_app() -> Flask:
               "Sign in again.", "warn")
         return redirect(url_for("login"))
 
+    def _demo_box():
+        """The demo accounts, shown only while the ready-made ones are installed."""
+        if not (os.path.exists(os.path.join(PROFILES_DIR, demo.MARKER)) and
+                all(bundle_exists(_bundle_path(login)) for login, _, _ in demo.DEMO_ACCOUNTS)):
+            return None
+        return {"passphrase": demo.DEMO_PASSPHRASE,
+                "accounts": [(ROLE_LABELS[role], login) for login, role, _ in demo.DEMO_ACCOUNTS]}
+
     # ---------- guided tour ----------
     # "tour" remembers, for this browser only, which demo steps were done so the
     # screens can suggest the next one. It holds login names, never keys, and is
@@ -287,7 +297,7 @@ def create_app() -> Flask:
     def _tamper_command(login):
         cmd = (r".venv\Scripts\python scripts\tamper_record.py" if os.name == "nt"
                else ".venv/bin/python scripts/tamper_record.py")
-        return cmd if login == "examctl" else f"{cmd} --to {login}"
+        return cmd if login == "exam_controller" else f"{cmd} --to {login}"
 
     # ---------- readable errors ----------
     @app.errorhandler(HTTPException)

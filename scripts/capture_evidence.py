@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 C = "http://127.0.0.1:5001"
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "evidence", "screenshots"))
-PW = "demo-pass-123"
+PW = "SecureExam2026!"
 CHROME = os.environ.get("SECUREEXAM_CHROME", "/opt/pw-browsers/chromium")
 VIEWPORTS = {"desktop": (1440, 900), "tablet": (1024, 768), "mobile": (390, 844)}
 
@@ -25,19 +25,11 @@ def csrf(sess, path):
 
 
 def seed():
-    def reg(name, login, role):
-        s = requests.Session()
-        s.post(C + "/register", data={"csrf_token": csrf(s, "/register"), "full_name": name,
-               "login": login, "role": role, "password": PW, "confirm": PW})
-    for name, login, role in [("Dr. Rahman", "teacher1", "teacher"),
-                              ("Exam Office", "examctl", "exam_controller"),
-                              ("Test Lab", "testctl", "test_controller"),
-                              ("Third Party", "attacker1", "attacker")]:
-        reg(name, login, role)
+    """Expects the demo accounts (python scripts/reset_demo.py) to be installed."""
     t = requests.Session()
-    t.post(C + "/login", data={"csrf_token": csrf(t, "/login"), "login": "teacher1", "password": PW})
+    t.post(C + "/login", data={"csrf_token": csrf(t, "/login"), "login": "teacher_demo", "password": PW})
     rids = {}
-    for recip in ("examctl", "testctl"):
+    for recip in ("exam_controller", "test_controller"):
         html = t.get(C + "/teacher/dispatch").text
         tok = re.search(r'name="csrf_token" value="([0-9a-f]+)"', html).group(1)
         nonce = re.search(r'name="dispatch_nonce" value="([0-9a-f]+)"', html).group(1)
@@ -64,12 +56,12 @@ def main():
     print("seeded:", rids)
     # dispatch one extra paper to tamper for the blocked screen
     t = requests.Session()
-    t.post(C + "/login", data={"csrf_token": csrf(t, "/login"), "login": "teacher1", "password": PW})
+    t.post(C + "/login", data={"csrf_token": csrf(t, "/login"), "login": "teacher_demo", "password": PW})
     html = t.get(C + "/teacher/dispatch").text
     tok = re.search(r'name="csrf_token" value="([0-9a-f]+)"', html).group(1)
     nonce = re.search(r'name="dispatch_nonce" value="([0-9a-f]+)"', html).group(1)
     r = t.post(C + "/teacher/dispatch", data={"csrf_token": tok, "dispatch_nonce": nonce,
-               "recipient": "examctl"}, files={"pdf": ("", b"", "application/pdf")})
+               "recipient": "exam_controller"}, files={"pdf": ("", b"", "application/pdf")})
     bad_rid = re.search(r'(rec-[0-9a-f]+)', r.text).group(1)
     tamper(bad_rid)
 
@@ -96,35 +88,39 @@ def main():
             page.screenshot(path=os.path.join(OUT, name), full_page=True)
             print("  saved", name)
 
+        # 09 sign-in page with the demo-account reference
+        cx = ctx(); page = cx.new_page(); page.goto(C + "/login")
+        shot(page, "09_login.png", ".demo-box"); cx.close()
+
         # 01 register (form filled)
         cx = ctx(); page = cx.new_page()
         page.goto(C + "/register"); page.fill("#full_name", "Dr. S. Akter"); page.select_option("#role", "teacher")
         shot(page, "01_register.png"); cx.close()
 
         # 02 dispatch receipt
-        cx = ctx(); page = cx.new_page(); login(page, "teacher1")
-        page.goto(C + "/teacher/dispatch"); page.select_option("#recipient", "examctl")
+        cx = ctx(); page = cx.new_page(); login(page, "teacher_demo")
+        page.goto(C + "/teacher/dispatch"); page.select_option("#recipient", "exam_controller")
         page.click("button:has-text('Seal and send')")
         shot(page, "02_dispatch.png", "text=Only the encrypted paper is stored"); cx.close()
 
         # 03 inbox verified
-        cx = ctx(); page = cx.new_page(); login(page, "examctl")
+        cx = ctx(); page = cx.new_page(); login(page, "exam_controller")
         page.goto(C + "/inbox")
         shot(page, "03_inbox.png", "span.pill.verified"); cx.close()
 
         # 08 verified paper view (checks + on-screen text)
-        cx = ctx(); page = cx.new_page(); login(page, "examctl")
+        cx = ctx(); page = cx.new_page(); login(page, "exam_controller")
         page.goto(C + "/inbox")
         page.click("a:has-text('Open verified paper')")
         shot(page, "08_paper.png", "text=Paper contents"); cx.close()
 
         # 04 blocked (tampered)
-        cx = ctx(); page = cx.new_page(); login(page, "examctl")
+        cx = ctx(); page = cx.new_page(); login(page, "exam_controller")
         page.goto(C + f"/paper/{bad_rid}")
         shot(page, "04_blocked.png", "text=This paper is blocked"); cx.close()
 
         # 05 attacker interception
-        cx = ctx(); page = cx.new_page(); login(page, "attacker1")
+        cx = ctx(); page = cx.new_page(); login(page, "attacker_demo")
         page.goto(C + "/attacker")
         shot(page, "05_attacker.png", "text=Intercept #")
 
@@ -151,9 +147,9 @@ def main():
 
         # responsive captures
         for vp in ("tablet", "mobile"):
-            cx = ctx(vp); page = cx.new_page(); login(page, "examctl")
+            cx = ctx(vp); page = cx.new_page(); login(page, "exam_controller")
             page.goto(C + "/inbox"); shot(page, f"inbox_{vp}.png", "span.pill.verified"); cx.close()
-            cx = ctx(vp); page = cx.new_page(); login(page, "attacker1")
+            cx = ctx(vp); page = cx.new_page(); login(page, "attacker_demo")
             page.goto(C + "/attacker"); shot(page, f"attacker_{vp}.png", "text=Intercept #"); cx.close()
 
         browser.close()

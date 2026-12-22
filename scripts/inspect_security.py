@@ -12,7 +12,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DB = os.path.join(ROOT, "storage", "data", "secureexam.sqlite3")
-MARKERS = ["SYNTHETIC", "Chinese Remainder", "%PDF", "demo-pass", "BEGIN RSA", "private key"]
+MARKERS = ["SYNTHETIC", "Chinese Remainder", "%PDF", "demo-pass", "SecureExam2026", "BEGIN RSA", "private key"]
 
 
 def inspect_db():
@@ -39,7 +39,7 @@ def inspect_bundles():
     for f in glob.glob(os.path.join(ROOT, "client", "profiles", "*", "bundle.json")):
         doc = json.load(open(f, encoding="utf-8"))
         raw = json.dumps(doc)
-        leaks = [m for m in ['"d":', '"x":', "demo-pass", "storage_secret", "full_name"]
+        leaks = [m for m in ['"d":', '"x":', "demo-pass", "SecureExam2026", "storage_secret", "full_name"]
                  if m in raw]
         out.append({
             "file": os.path.relpath(f, ROOT),

@@ -109,7 +109,7 @@ Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv
 
 ## Test suite
 
-`.venv/bin/python -m pytest -q` → **117 passed** (last run ≈ 33 s).
+`.venv/bin/python -m pytest -q` → **121 passed** (last run ≈ 51 s).
 
 | File | Tests | Covers |
 |---|---|---|
@@ -121,6 +121,7 @@ Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv
 | test_benchmark.py | 4 | toy-key break end to end; 2048 benchmark stop; cooperative cancel; altered block |
 | test_integration.py | 11 | live 4-role round trip, role isolation, tamper, raw attacker allowlist, Task-4 break + real benchmark |
 | test_ux.py | 5 | guided hints, copy hooks, expired session, failed sign-in, scripted demo |
+| test_demo_seed.py | 4 | ready-made demo accounts, sign-in box, reset script |
 | test_hardening.py | 63 | IDOR, login/path validation, schema, tamper matrix, availability ≠ tamper, pins, job ownership, guards, perms |
 
 ## Task 4 — Semiprime Factorization Complexity Demonstration (captured evidence)
@@ -159,7 +160,7 @@ All figures from actual runs. Captured at source revision in
 
 - `evidence/manifest.json` — tests + screenshots → command, env, source hash,
   timestamp, observed result, file path.
-- `evidence/screenshots/` — 01 register, 02 dispatch, 03 inbox, 04 blocked,
+- `evidence/screenshots/` — 09 sign-in, 01 register, 02 dispatch, 03 inbox, 04 blocked,
   05 attacker, 06 break, 07 table, + responsive (tablet/mobile) inbox & attacker.
 - `evidence/security_inspection.json` — plaintext/secret scan.
 
@@ -174,6 +175,13 @@ All figures from actual runs. Captured at source revision in
 - Rebuild: `.venv/bin/python report/prepare_figures.py && .venv/bin/python report/build_report.py`
 - Editable header/course fields live in `report/metadata.json` (course code,
   instructor, semester and date are left as `TODO` for the student to fill in).
+
+## Bundled demo accounts
+
+`scripts/build_zip.py` seeds `teacher_demo`, `exam_controller`, `test_controller`
+and `attacker_demo` (passphrase `SecureExam2026!`) through the real registration
+flow and adds them to the ZIP. The passphrase is public, so those keys protect
+nothing; this is a deliberate trade-off for unattended evaluation.
 
 ## Honest gap list (remaining / out of scope)
 

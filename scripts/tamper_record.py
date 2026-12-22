@@ -7,7 +7,7 @@ It flips one bit of the stored AES-GCM ciphertext of one record in the storage
 database. Nothing is decrypted and no key is touched; it only edits ciphertext.
 
 Usage (from the project root, while or after the services run):
-    python scripts/tamper_record.py                 # newest record to examctl
+    python scripts/tamper_record.py                 # newest paper to an Exam Controller
     python scripts/tamper_record.py --to testctl    # newest record to testctl
     python scripts/tamper_record.py rec-0123456789ab
     python scripts/tamper_record.py --list          # show record ids only
@@ -27,7 +27,7 @@ DB = os.environ.get("SECUREEXAM_DB", os.path.join(ROOT, "storage", "data", "secu
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     ap.add_argument("record_id", nargs="?", help="record to modify (default: newest)")
-    ap.add_argument("--to", default="examctl", help="recipient login used to pick the newest record")
+    ap.add_argument("--to", help="recipient login (default: any Exam Controller)")
     ap.add_argument("--list", action="store_true", help="list record ids and recipients, change nothing")
     args = ap.parse_args()
 
@@ -43,9 +43,13 @@ def main() -> int:
     if args.record_id:
         row = conn.execute("SELECT record_id, sealed_json FROM records WHERE record_id=?",
                            (args.record_id,)).fetchone()
-    else:
+    elif args.to:
         row = conn.execute("SELECT record_id, sealed_json FROM records WHERE recipient_login=? "
                            "ORDER BY created_at DESC LIMIT 1", (args.to,)).fetchone()
+    else:
+        row = conn.execute("SELECT r.record_id, r.sealed_json FROM records r JOIN accounts a "
+                           "ON a.login = r.recipient_login WHERE a.role = 'exam_controller' "
+                           "ORDER BY r.created_at DESC LIMIT 1").fetchone()
     if row is None:
         print("No matching record. Use --list to see record ids.")
         return 1

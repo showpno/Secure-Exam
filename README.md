@@ -15,8 +15,8 @@ it: a deliberately weak 48-bit key falls in seconds, a real 2048-bit key does no
 All identities, keys and papers are synthetic. Every number on the Attacker screen
 comes from an actual run.
 
-**Contents:** [Quick start](#quick-start) · [Visual walkthrough](#visual-walkthrough) ·
-[Reset](#reset-the-demo-data) · [Troubleshooting](#troubleshooting) ·
+**Contents:** [Quick start](#quick-start) · [Demo accounts](#ready-to-use-demo-accounts-no-sign-up-needed) ·
+[Visual walkthrough](#visual-walkthrough) · [Reset](#reset-the-demo-data) · [Troubleshooting](#troubleshooting) ·
 [Architecture](#architecture) · [Security model](#security-model-in-brief) ·
 [Repository layout](#repository-layout)
 
@@ -47,7 +47,7 @@ download the Python packages.
    .venv\Scripts\python -m pip install -r requirements.txt
    ```
 
-5. Run the tests. Expect **117 passed**.
+5. Run the tests. Expect **121 passed**.
 
    ```powershell
    .venv\Scripts\python -m pytest -v
@@ -91,7 +91,7 @@ Shortcut: double-click `run_demo.bat`. It does steps 3, 4 and 6 for you.
    .venv/bin/python -m pip install -r requirements.txt
    ```
 
-5. Run the tests. Expect **117 passed**.
+5. Run the tests. Expect **121 passed**.
 
    ```bash
    .venv/bin/python -m pytest -v
@@ -110,39 +110,56 @@ Shortcut: `./run_demo.sh` on its own also does steps 3 and 4 if they were skippe
 When the window says **SecureExam is running**, open **http://127.0.0.1:5001**. Keep
 the window open while you test, and press **Ctrl+C** in it to stop.
 
+## Ready-to-Use Demo Accounts (No Sign-Up Needed)
+
+The ZIP already contains these four accounts. Start SecureExam and sign in. The
+same list is on the sign-in page, with a Copy button on every value.
+
+| Role | Login | What it is for |
+|---|---|---|
+| Teacher | `teacher_demo` | Sends papers (2048-bit RSA and ElGamal signing key) |
+| Exam Controller | `exam_controller` | Receives papers, real 2048-bit key |
+| Test Controller | `test_controller` | Receives papers, weak 48-bit key made to be broken |
+| Attacker | `attacker_demo` | Sees intercepted data and tries to break it |
+
+Passphrase for all four:
+
+```text
+SecureExam2026!
+```
+
+Both inboxes start empty, so you watch each paper arrive. These credentials and
+keys are public demonstration material and protect only synthetic data.
+
 ## Visual walkthrough
 
 Every screen has a **Next step** box that says what to do now, based on what you
 have already done. Fingerprints, record IDs, digests, recovered values and the
 tamper command have a **Copy** button.
 
-**The whole demo:** register 4 accounts → send a paper to each controller → verify
+**The whole demo:** sign in as `teacher_demo` → send a paper to each controller → verify
 and download → tamper and see it blocked → run both **Try to break** attacks.
 
-### Screen 1: Registration and key generation
+### Screen 1: Sign in (or register your own)
 
-1. On the sign-in page, click **Register and generate keys**.
-2. Fill in the first row below, use the passphrase `demo-pass-123`, and click
-   **Create account**.
-3. Click **Register another account** and repeat for the other rows.
-4. After the fourth, click **Continue to sign in**.
+Copy a login and the passphrase from the box on the sign-in page.
 
-| Full name | Login | Role to choose | What it is for |
-|---|---|---|---|
-| Dr. Rahman | `teacher1` | Teacher | Sends papers |
-| Exam Office | `examctl` | Exam Controller | Receives papers, real 2048-bit key |
-| Test Lab | `testctl` | Test Controller | Receives papers, weak 48-bit key made to be broken |
-| Third Party | `attacker1` | Attacker | Sees intercepted data and tries to break it |
+![Sign-in page with the demo accounts](evidence/screenshots/09_login.png)
+
+**Optional: test registration.** Click **Register and generate keys**, choose a
+new login (the four demo logins are taken), a role and a passphrase of at least 8
+characters, and click **Create account**. The next page shows the new keys and
+fingerprints.
 
 ![Registration form](evidence/screenshots/01_register.png)
 
 ### Screen 2: Teacher paper dispatch
 
-1. Sign in as `teacher1`.
-2. Under **Send to**, choose `examctl`. Leave the file empty to use the built-in
+1. Sign in as `teacher_demo`.
+2. Under **Send to**, choose `exam_controller`. Leave the file empty to use the built-in
    sample, or choose any PDF up to 5 MiB.
 3. Click **Seal and send**. The receipt lists every cryptographic step.
-4. Choose `testctl` and click **Seal and send** again. This receipt says *four
+4. Choose `test_controller` and click **Seal and send** again. This receipt says *four
    textbook RSA blocks (WEAK 48-bit key)*.
 5. Click **Sign out**.
 
@@ -152,7 +169,7 @@ and download → tamper and see it blocked → run both **Try to break** attacks
 
 **Verify and download**
 
-1. Sign in as `examctl`. The paper is marked **Verified**.
+1. Sign in as `exam_controller`. The paper is marked **Verified**.
 2. Click **Open verified paper** to see the five checks and the paper's text.
 3. Click **Download verified PDF**, then **Sign out**.
 
@@ -161,7 +178,7 @@ and download → tamper and see it blocked → run both **Try to break** attacks
 **Test tamper blocking**
 
 1. Leave SecureExam running. Open a **second** terminal in the same folder.
-2. Flip one bit of the newest encrypted paper sent to `examctl`.
+2. Flip one bit of the newest encrypted paper sent to `exam_controller`.
 
    Windows:
 
@@ -175,7 +192,7 @@ and download → tamper and see it blocked → run both **Try to break** attacks
    .venv/bin/python scripts/tamper_record.py
    ```
 
-3. Sign in as `examctl` again, or reload the inbox. The paper is now marked
+3. Sign in as `exam_controller` again, or reload the inbox. The paper is now marked
    **Tampered** and has no open button. Its direct address,
    `http://127.0.0.1:5001/paper/` followed by the record ID, shows *This paper is
    blocked*.
@@ -184,7 +201,7 @@ and download → tamper and see it blocked → run both **Try to break** attacks
 
 ### Screen 4: Security evaluation and factorization benchmark
 
-1. Sign in as `attacker1`.
+1. Sign in as `attacker_demo`.
 2. On the intercept marked **Weak test key**, click **Try to break**. Within a few
    seconds it shows p, q, d, the AES key, the divisions, the time and the paper.
 3. Click **Download recovered paper**.
@@ -198,25 +215,28 @@ and download → tamper and see it blocked → run both **Try to break** attacks
 | Real key | 2048 bits | No, stopped at 60 s | Secure |
 
 Your primes, times and division counts will differ from the pictures, because keys
-are new for every registration.
+are generated when the accounts are created.
 
 ![Both attacks and the comparison table](evidence/screenshots/07_table.png)
 
 ## Reset the demo data
 
-Stop SecureExam with Ctrl+C, delete **both** data folders, then start it again.
+Stop SecureExam with Ctrl+C first. This deletes all accounts and papers and
+creates the four demo accounts again (it takes a few seconds).
 
 Windows:
 
 ```powershell
-Remove-Item -Recurse -Force storage\data, client\profiles
+.venv\Scripts\python scripts\reset_demo.py
 ```
 
 Linux and macOS:
 
 ```bash
-rm -rf storage/data client/profiles
+.venv/bin/python scripts/reset_demo.py
 ```
+
+Add `--empty` to start with no accounts at all.
 
 ## Troubleshooting
 
@@ -229,7 +249,8 @@ rm -rf storage/data client/profiles
 | `venv` fails on Ubuntu or Debian | Run `sudo apt install python3-venv`, delete `.venv` and try again. |
 | Port 5001 or 5002 is already in use | SecureExam is probably running in another window. Stop that one with Ctrl+C. |
 | That login is already registered | Sign in with it, choose another login, or reset the demo data. |
-| Storage does not know this account | Only one data folder was deleted. Reset both. |
+| Storage does not know this account | The two data folders are out of step. Run the reset command above. |
+| A demo account cannot sign in | It was changed or removed. Run the reset command above. |
 | Too many attempts | Wait one minute. Each login allows 10 sign-ins per minute. |
 
 ## Architecture
@@ -300,13 +321,13 @@ docs/              requirements matrix, architecture, protocol, milestone notes,
 tests/             pytest suite (unit + live integration + hardening)
 evidence/          screenshots, manifest.json, security_inspection.json
 report/            SecureExam_Report.pdf and its ReportLab sources
-scripts/           launch, tamper_record, smoke_demo, capture_evidence, inspect_security, build_manifest, build_guide
+scripts/           launch, reset_demo, build_zip, tamper_record, smoke_demo, capture_evidence, inspect_security, build_manifest, build_guide
 run_demo.ps1 / run_demo.bat / run_demo.sh   launchers
 Instructor_User_Guide.html   illustrated guide (built from docs/guide_template.html)
 ```
 
-`scripts/smoke_demo.py` repeats the whole demo over HTTP against a freshly
-reset, running system, and exits non-zero on any failure.
+`scripts/smoke_demo.py` repeats the whole demo over HTTP, registration included,
+against a running system that was reset with `reset_demo.py --empty`, and exits non-zero on any failure.
 
 ## Report
 
@@ -320,13 +341,13 @@ it. Rebuild it with:
 
 ## Submission archive
 
-`SecureExam_Submission.zip` in the project root is built from the committed
-tree (`git archive`). It never contains `.venv/`, `client/profiles/` (local key
-bundles and pin files), `storage/data/` (the database), caches, or the zip
-itself. The zip is git-ignored. Rebuild it with:
+`SecureExam_Submission.zip` holds the committed source tree, the report and
+freshly generated demo accounts (`client/profiles/` and
+`storage/data/secureexam.sqlite3`). It contains no `.venv/`, caches or logs, and
+no one's own local accounts. The zip is git-ignored. Rebuild it with:
 
 ```bash
-git archive --format=zip --prefix=SecureExam/ -o SecureExam_Submission.zip HEAD
+.venv/bin/python scripts/build_zip.py
 ```
 
 See **`docs/viva.md`** for 13 viva questions with short English answers and

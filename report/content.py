@@ -321,6 +321,13 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
         "encrypted bundle, and publishes only the public keys. The figure below "
         "shows the form; the Test Controller option is explicitly "
         "labelled as a weak evaluation key."))
+    story.append(P(
+        "So that an evaluator can start at once, the submission archive also holds four "
+        "demonstration accounts (<i>teacher_demo</i>, <i>exam_controller</i>, "
+        "<i>test_controller</i>, <i>attacker_demo</i>), created through this same "
+        "registration flow and listed with their shared passphrase on the sign-in page. "
+        "They are public credentials for synthetic data only; "
+        "<i>scripts/reset_demo.py</i> recreates them with new keys."))
     story.append(figure(A("fig_register.png"),
         "Screen&nbsp;1 &mdash; registration and local key generation. Role selection "
         "includes the clearly-labelled weak Test Controller key.",

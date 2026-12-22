@@ -163,3 +163,10 @@ details.long pre{background:#FBFAF7;border:1px solid var(--rule);padding:10px;
 .cell .copy-btn,details .copy-btn{display:block;margin:6px 0 0}
 .with-copy{min-width:0}
 @media(max-width:820px){.copy-btn{min-height:44px;min-width:64px}}
+/* demo accounts reference on the sign-in page */
+.demo-box{background:var(--paper-2);border:1px solid var(--rule);border-radius:3px;padding:6px 16px 10px;
+  margin:0 0 16px;max-width:560px}
+.demo-box summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.demo-box table{width:100%}
+.demo-box td,.demo-box th{padding:6px 10px 6px 0;vertical-align:middle}
+.demo-box .copy-btn{margin:0 0 0 10px}

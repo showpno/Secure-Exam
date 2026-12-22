@@ -25,6 +25,7 @@ def main():
     results = {}
     # full-height-friendly screens: keep whole
     for src, dst in [("01_register.png", "fig_register.png"),
+                     ("09_login.png", "fig_login.png"),
                      ("02_dispatch.png", "fig_dispatch.png"),
                      ("03_inbox.png", "fig_inbox.png"),
                      ("04_blocked.png", "fig_blocked.png"),

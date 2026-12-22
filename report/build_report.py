@@ -10,6 +10,7 @@ Rebuild:  .venv/bin/python report/prepare_figures.py && \
           .venv/bin/python report/build_report.py
 """
 import json
+import subprocess
 import os
 from datetime import date
 
@@ -47,7 +48,11 @@ PAGE_W, PAGE_H = A4
 
 meta = json.load(open(os.path.join(ROOT, "report", "metadata.json"), encoding="utf-8"))
 manifest = json.load(open(os.path.join(ROOT, "evidence", "manifest.json"), encoding="utf-8"))
+# the committed revision being built (the manifest's, when there is no git checkout)
 REV = manifest["source_revision"]
+if os.path.isdir(os.path.join(ROOT, ".git")):
+    REV = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
+                         text=True).stdout.strip() or REV
 TESTS = manifest["test_suite"]["total_passed"]
 
 

@@ -53,10 +53,12 @@ def main():
         ("tests/test_benchmark.py", "toy-key break end-to-end; 2048 benchmark stop; cooperative cancel"),
         ("tests/test_hardening.py", "authorisation, validation, tamper matrix, pins, job ownership, cold-start robustness"),
         ("tests/test_ux.py", "next-step hints, copy hooks, expired session, failed sign-in"),
+        ("tests/test_demo_seed.py", "ready-made demo accounts: keys, pins, empty inboxes, sign-in box, reset"),
         ("tests/test_integration.py", "live four-role round trip, role isolation, tamper, raw attacker allowlist, Task-4 break + real benchmark"),
     ]
 
     screenshots = [
+        ("09_login.png", "Sign-in page with the ready-made demo accounts", "REG"),
         ("01_register.png", "Screen 1 — registration form (role selection)", "REG"),
         ("02_dispatch.png", "Screen 2 — dispatch receipt with real crypto steps + receipt id", "DISP"),
         ("03_inbox.png", "Screen 3 — controller inbox, Verified records", "VERIFY"),
