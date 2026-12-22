@@ -50,7 +50,7 @@ def dispatch(sess, recipient):
                   files={"pdf": ("", b"", "application/pdf")})  # empty -> synthetic
     assert r.status_code < 400, f"dispatch -> {r.status_code}: {r.text[:300]}"
     assert "Only the encrypted paper is stored" in r.text, "no receipt confirmation"
-    rid = re.search(r'Record ID</span><span class="mono">(rec-[0-9a-f]+)', r.text)
+    rid = re.search(r'Record ID</span><span class="mono"[^>]*>(rec-[0-9a-f]+)', r.text)
     assert rid, "no record id in receipt"
     return rid.group(1)
 

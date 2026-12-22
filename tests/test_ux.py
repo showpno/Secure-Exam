@@ -99,3 +99,17 @@ def test_failed_sign_in_renders_a_page_not_a_crash(ux):
     for who in ("nobody", "x"):
         r = sign_in(s, base, who)
         assert r.status_code == 400 and "No account with that login" in r.text
+
+
+def test_smoke_demo_script_runs_against_the_app(ux, monkeypatch, capsys):
+    """The scripted demo parses the pages, so a template change must not break it."""
+    import importlib.util, os
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    spec = importlib.util.spec_from_file_location("smoke_demo", os.path.join(root, "scripts", "smoke_demo.py"))
+    smoke = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(smoke)
+    monkeypatch.setattr(smoke, "CLIENT", ux["client"])
+    register(ux["client"], "S Teacher", "smoket", "teacher")
+    register(ux["client"], "S Ctl", "smokec", "exam_controller")
+    rid = smoke.dispatch(smoke.login("smoket", "demo-pass-123"), "smokec")
+    assert re.fullmatch(r"rec-[0-9a-f]{12}", rid)

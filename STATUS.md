@@ -109,7 +109,7 @@ Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv
 
 ## Test suite
 
-`.venv/bin/python -m pytest -q` → **116 passed** (last run ≈ 33 s).
+`.venv/bin/python -m pytest -q` → **117 passed** (last run ≈ 33 s).
 
 | File | Tests | Covers |
 |---|---|---|
@@ -120,7 +120,7 @@ Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv
 | test_envelope.py | 9 | OAEP + four-block envelopes, tamper/AAD/wrong-key/version branches |
 | test_benchmark.py | 4 | toy-key break end to end; 2048 benchmark stop; cooperative cancel; altered block |
 | test_integration.py | 11 | live 4-role round trip, role isolation, tamper, raw attacker allowlist, Task-4 break + real benchmark |
-| test_ux.py | 4 | guided hints, copy hooks, expired session, failed sign-in |
+| test_ux.py | 5 | guided hints, copy hooks, expired session, failed sign-in, scripted demo |
 | test_hardening.py | 63 | IDOR, login/path validation, schema, tamper matrix, availability ≠ tamper, pins, job ownership, guards, perms |
 
 ## Task 4 — Semiprime Factorization Complexity Demonstration (captured evidence)

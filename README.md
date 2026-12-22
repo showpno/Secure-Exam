@@ -47,7 +47,7 @@ download the Python packages.
    .venv\Scripts\python -m pip install -r requirements.txt
    ```
 
-5. Run the tests. Expect **116 passed**.
+5. Run the tests. Expect **117 passed**.
 
    ```powershell
    .venv\Scripts\python -m pytest -v
@@ -91,7 +91,7 @@ Shortcut: double-click `run_demo.bat`. It does steps 3, 4 and 6 for you.
    .venv/bin/python -m pip install -r requirements.txt
    ```
 
-5. Run the tests. Expect **116 passed**.
+5. Run the tests. Expect **117 passed**.
 
    ```bash
    .venv/bin/python -m pytest -v
