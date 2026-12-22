@@ -20,7 +20,7 @@ SIDE = (400, 2480)     # page column at 2x scale; trims the empty margins
 
 def picture(name: str) -> str:
     im = Image.open(os.path.join(ASSETS, f"fig_{name}.png")).convert("RGB")
-    bottom = 1060 if name == "blocked" else 1240 if name == "inbox" else im.height
+    bottom = 1060 if name == "blocked" else 1360 if name == "inbox" else im.height
     im = im.crop((SIDE[0], 0, SIDE[1], bottom))
     im = im.resize((1300, round(im.height * 1300 / im.width)), Image.LANCZOS)
     buf = io.BytesIO()

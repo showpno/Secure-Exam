@@ -460,7 +460,7 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
     story.append(figure(A("fig_mobile.png"),
         "The Attacker screen at 390&times;844 (mobile, top of page): intercepted values stack and "
         "remain legible; long ciphertext stays inside collapsible panels.",
-        "evidence/screenshots/attacker_mobile.png (top)", max_h=260))
+        "evidence/screenshots/attacker_mobile.png (top)", max_h=170))
     story.append(PageBreak())
 
     # =====================================================================
