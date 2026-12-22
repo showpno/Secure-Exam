@@ -51,6 +51,8 @@ def main():
         ("tests/test_elgamal.py", "ElGamal safe-prime, sign/verify, range/forgery/fresh-nonce"),
         ("tests/test_envelope.py", "OAEP + four-block envelopes, tamper/AAD/wrong-key/version branches"),
         ("tests/test_benchmark.py", "toy-key break end-to-end; 2048 benchmark stop; cooperative cancel"),
+        ("tests/test_hardening.py", "authorisation, validation, tamper matrix, pins, job ownership, cold-start robustness"),
+        ("tests/test_ux.py", "next-step hints, copy hooks, expired session, failed sign-in"),
         ("tests/test_integration.py", "live four-role round trip, role isolation, tamper, raw attacker allowlist, Task-4 break + real benchmark"),
     ]
 
@@ -112,10 +114,10 @@ def main():
                 "evidence": "evidence/screenshots/05_attacker.png; tests/test_integration.py::test_attacker_raw_feed_allowlist"},
             "toy_key_broken_end_to_end": {"marks": 3, "status": "demonstrated",
                 "evidence": "evidence/screenshots/06_break.png; tests/test_benchmark.py::test_toy_key_broken_end_to_end; tests/test_integration.py::test_try_to_break_weak_key_end_to_end",
-                "sample_run": "p=10662131 q=16215313 d=157786938620033 key=66f2f22fd73622eafa62bc39b82572e9 divisions=5331065 factor=0.2742s total=0.2744s paper=2379B (final captured run; fresh keys each run)"},
+                "sample_run": "p=15954101 q=16299137 d=227573463977473 key=2d1f9384d20386dd6514a3fec1fe58f0 divisions=7977050 factor=0.3953s total=0.3955s paper=2379B (final captured run; fresh keys each run)"},
             "real_key_resists_60s": {"marks": 1, "status": "demonstrated",
                 "evidence": "evidence/screenshots/07_table.png; tests/test_integration.py::test_real_key_benchmark_async_and_stops",
-                "sample_run": "2048-bit n not factored; 148,500,000 divisions in 60.01s; estimate sqrt(n)~=2^1024 (labelled asymptotic estimate)"},
+                "sample_run": "2048-bit n not factored; 149,250,000 divisions in 60.00s; estimate sqrt(n)~=2^1024 (labelled asymptotic estimate)"},
         },
         "security_inspection": {
             "storage_db_plaintext_markers": "NONE",

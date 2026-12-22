@@ -34,16 +34,16 @@ def main():
     # detected at 2x device scale); re-measure if the screenshots are recaptured.
     # attacker interception: crop top (masthead + lead + intercept #1)
     results["fig_attacker.png"] = save("05_attacker.png", "fig_attacker.png",
-                                       (0, 0, 2880, 1290))[1]
+                                       (0, 0, 2880, 1456))[1]
     # toy-key break: crop the weak intercept title + result grid + download
     results["fig_break.png"] = save("06_break.png", "fig_break.png",
-                                    (0, 1284, 2880, 2890))[1]
+                                    (0, 1456, 2880, 3204))[1]
     # real-key benchmark result grid (Intercept #1 after running)
     results["fig_realbench.png"] = save("07_table.png", "fig_realbench.png",
-                                        (0, 580, 2880, 1650))[1]
+                                        (0, 754, 2880, 1820))[1]
     # Page-9 comparison table
     results["fig_table.png"] = save("07_table.png", "fig_table.png",
-                                   (0, 4664, 2880, 5368))[1]
+                                   (0, 4992, 2880, 5696))[1]
     # responsive mobile attacker (narrow) for the UX section
     # (top of the page: masthead, lead and the first intercept, legible in print)
     results["fig_mobile.png"] = save("attacker_mobile.png", "fig_mobile.png",

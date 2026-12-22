@@ -129,16 +129,16 @@ All figures from actual runs. Captured at source revision in
 `evidence/manifest.json`.
 
 **Toy key broken end to end (3 marks)** — `evidence/screenshots/06_break.png`
-- n = 48-bit; p = 10662131, q = 16215313 (final capture)
-- d = 157786938620033
-- recovered AES key = 66f2f22fd73622eafa62bc39b82572e9
+- n = 48-bit; p = 15954101, q = 16299137 (final capture)
+- d = 227573463977473
+- recovered AES key = 2d1f9384d20386dd6514a3fec1fe58f0
 - paper decrypted = yes (2379 bytes inner payload), shown on screen and downloadable
-- trial divisions = 5,331,065 · factor 0.2742 s · total 0.2744 s (fresh keys each run)
+- trial divisions = 7,977,050 · factor 0.3953 s · total 0.3955 s (fresh keys each run)
 - Page-9 row: Test key · 48 bits · Yes, in seconds · **Broken**
 
 **Real key resists 60 s (1 mark)** — `evidence/screenshots/07_table.png`
 - 2048-bit n, factored = False, stopped at 60 s
-- 148,500,000 trial divisions in 60.01 s; estimate √n ≈ 2^1024 divisions (labelled estimate)
+- 149,250,000 trial divisions in 60.00 s; estimate √n ≈ 2^1024 divisions (labelled estimate)
 - Page-9 row: Real key · 2048 bits · No, stopped at 60 s · **Secure**
 
 **Attacker role + screen (1 mark)** — `evidence/screenshots/05_attacker.png`
@@ -168,7 +168,7 @@ All figures from actual runs. Captured at source revision in
 - `report/SecureExam_Report.pdf` — A4 academic report without a cover page (allowed range
   20–30), built with ReportLab (no LaTeX). Every measured figure comes from the
   live runs in `evidence/manifest.json` (48-bit p/q/d, recovered AES key,
-  5,331,065 divisions in 0.27 s; 2048-bit 148,500,000 divisions in 60.01 s,
+  7,977,050 divisions in 0.40 s; 2048-bit 149,250,000 divisions in 60.00 s,
   √n ≈ 2^1024 estimate explicitly labelled). The Page-9 comparison table is
   reproduced verbatim. 10 screenshot figures and 5 vector diagrams are embedded.
 - Rebuild: `.venv/bin/python report/prepare_figures.py && .venv/bin/python report/build_report.py`
