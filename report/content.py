@@ -454,9 +454,9 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
         "the page, and the layout reflows to tablet and mobile widths. A restrictive "
         "Content-Security-Policy and no-store responses are set on every page."))
     story.append(figure(A("fig_mobile.png"),
-        "The Attacker screen at 390&times;844 (mobile): intercepted values stack and "
+        "The Attacker screen at 390&times;844 (mobile, top of page): intercepted values stack and "
         "remain legible; long ciphertext stays inside collapsible panels.",
-        "evidence/screenshots/attacker_mobile.png", max_h=300))
+        "evidence/screenshots/attacker_mobile.png (top)", max_h=260))
     story.append(PageBreak())
 
     # =====================================================================
@@ -588,7 +588,7 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
         "evidence/screenshots/07_table.png (table)", max_h=150))
     story.append(P(
         "The lesson is concrete: the weak key fell in under a third of a second after "
-        "fewer than six million divisions, while the real key withstood 149 million "
+        "fewer than six million divisions, while the real key withstood 145 million "
         "divisions in a full minute and would need on the order of 2<super>1024</super> "
         "to fall. Correctly sized Miller&ndash;Rabin primes are what make the AES key, "
         "and therefore the paper, safe."))
@@ -633,7 +633,7 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
         "proves the sender with a hand-written ElGamal signature, and detects any change "
         "with SHA-256 &mdash; all visible step by step. The security evaluation turns the "
         "theory into measurement: a 48-bit key broken end to end in about 0.31&nbsp;s, "
-        "and a 2048-bit key that withstood 149 million divisions in 60&nbsp;s. The "
+        "and a 2048-bit key that withstood 145 million divisions in 60&nbsp;s. The "
         "contrast is the intended lesson about why key size, and therefore "
         "Miller&ndash;Rabin, matters."))
     story.append(PageBreak())

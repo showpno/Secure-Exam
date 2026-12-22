@@ -220,6 +220,9 @@ def table(data, caption, source, col_widths=None, header=True, small=False):
     t.setStyle(TableStyle(ts))
     cap = Paragraph(f"<b>Table {_tbl_n[0]}.</b> {caption} "
                     f"<font color='#54606A'>Source: {source}.</font>", S["cap"])
+    # short tables stay on one page with their caption (no orphaned rows)
+    if len(data) <= 8:
+        return [KeepTogether([t, Spacer(1, 3), cap])]
     return [t, Spacer(1, 3), cap]
 
 

@@ -45,7 +45,9 @@ def main():
     results["fig_table.png"] = save("07_table.png", "fig_table.png",
                                    (0, 4912, 2880, 5616))[1]
     # responsive mobile attacker (narrow) for the UX section
-    results["fig_mobile.png"] = save("attacker_mobile.png", "fig_mobile.png")[1]
+    # (top of the page: masthead, lead and the first intercept, legible in print)
+    results["fig_mobile.png"] = save("attacker_mobile.png", "fig_mobile.png",
+                                     (0, 0, 780, 1900))[1]
     for k, v in results.items():
         print(k, v)
 
