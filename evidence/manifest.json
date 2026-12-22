@@ -1,7 +1,7 @@
 {
   "project": "SecureExam",
-  "generated_at": "2026-12-22T02:14:30.074908+00:00",
-  "source_revision": "357bc3aa554b5b88ba79a12bf6543125a8608f8d",
+  "generated_at": "2026-12-22T02:36:32.542535+00:00",
+  "source_revision": "8189448340f244fa012952a10a35b1bee6dd149d",
   "environment": {
     "python": "3.12.3",
     "platform": "Linux-6.18.44-fc-v4990-x86_64-with-glibc2.39",
@@ -11,7 +11,7 @@
   "note": "All figures in Task-4 evidence come from actual runs of client/rsa_complexity_benchmark.py. Nothing is fabricated, hard-coded, simulated, or estimated in place of a measurement, except the explicitly-labelled asymptotic sqrt(n) ~= 2^1024 estimate. All identities and papers are synthetic.",
   "test_suite": {
     "command": ".venv/bin/python -m pytest -q",
-    "total_passed": 103,
+    "total_passed": 104,
     "total_failed": 0,
     "files": [
       {
@@ -59,7 +59,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:398f713a1920cdc999ed9da453badf5a7a8ef3eb656075af0df9fc23891d3e79",
+      "sha": "sha256:bdb7ee2deb40fd07f57ae565e28799267f932c73e5fe22d2d48b24645f50bec5",
       "captured": true
     },
     {
@@ -69,7 +69,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:1a4e1bc6889998133ec5fe1d557e3db1fe9fadc79a814920742dca989048dec4",
+      "sha": "sha256:d4a0a3c10b2c205d977c95b2c32ca67262975d2025647d5db9d3a6f9b312bb69",
       "captured": true
     },
     {
@@ -79,7 +79,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:d1d34002f1689ffedf1e304b040955864413719a14d14a40bd321708924cb070",
+      "sha": "sha256:9854c7449981181953e5358cd38c010bd0dd6aa2e42d19849a65544d6f886029",
       "captured": true
     },
     {
@@ -89,7 +89,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:7561e93a487a1a476a378e3e12093e2ad16e425e418e94064b50abbbb1e79356",
+      "sha": "sha256:b1e8dff16740253c1bb9210948819c1929af4c1fecf8a7f99d657781f8970ed3",
       "captured": true
     },
     {
@@ -109,7 +109,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:bb3d7d055fe42b25b397032f64fd89b3e3faea52e0f2dd38be4575315919bacc",
+      "sha": "sha256:00669dc9cc003c964b0487fd32d15c2c06752d80f5c43044cc1f15c6cff673f1",
       "captured": true
     },
     {
@@ -119,7 +119,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:9ca34106d52b84f240c62a2f01635e920bd0e0d77fa1eb649a1a43944b86635a",
+      "sha": "sha256:eb4713f9267f428ac01670ef8acabb6e7c90d425213952d1388bd7492745a913",
       "captured": true
     },
     {
@@ -129,7 +129,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:8c01251fd67700e5a49fabe121d36d651181b322c4e5a725310a1e45652d18ad",
+      "sha": "sha256:c33addab2b12be5b982c2a4bd3d26c5b6546fc97f7bec3b455947a4228b903bf",
       "captured": true
     },
     {
@@ -139,7 +139,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1024x768",
       "device_scale_factor": 2,
-      "sha": "sha256:dcf141a9f028c114a2223360095213a1c2366ddcef4ba5b1bdd4dee76c46d797",
+      "sha": "sha256:d8bc43b568255d06d374e0bf21823778a4017541c30d30e7ce3a60af29c8e946",
       "captured": true
     },
     {
@@ -149,7 +149,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "390x844",
       "device_scale_factor": 2,
-      "sha": "sha256:fa67d1e16dc64982ef09f90910a5f4cc0d95766a052e8e9f8edc02b62f5503d8",
+      "sha": "sha256:3ae78a774e41ca9f5ced45fcc557a5ca785548b5bb3473b18c074f4688699206",
       "captured": true
     },
     {
@@ -159,7 +159,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1024x768",
       "device_scale_factor": 2,
-      "sha": "sha256:2f3e04e37d0ccbbdf7836873fb2fb6858cae4dc75c946ec294e8e1def2296ec4",
+      "sha": "sha256:6c6a2f9efbe34da556538804ed8c49cec12382eb511adfacc36803b217300c37",
       "captured": true
     },
     {
@@ -169,7 +169,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "390x844",
       "device_scale_factor": 2,
-      "sha": "sha256:c6c2c75f60f7eada3e9104e101eaad461a3062cb6687710e06b75f31b22f709f",
+      "sha": "sha256:3d531dd1610483276322a6aad194d37761c33bf41341dfcbc484662fa7917a0c",
       "captured": true
     }
   ],
@@ -183,13 +183,13 @@
       "marks": 3,
       "status": "demonstrated",
       "evidence": "evidence/screenshots/06_break.png; tests/test_benchmark.py::test_toy_key_broken_end_to_end; tests/test_integration.py::test_try_to_break_weak_key_end_to_end",
-      "sample_run": "p=11748221 q=15111571 d=134318755526273 key=df2a90330e8418e9eca9a946ef29b9df divisions=5874110 factor=0.3052s total=0.3055s paper=2076B (final captured run; fresh keys each run)"
+      "sample_run": "p=12927169 q=16598863 d=36404986977665 key=f12f927116047d1689f20cc0eca47e26 divisions=6463584 factor=0.3219s total=0.3221s paper=2075B (final captured run; fresh keys each run)"
     },
     "real_key_resists_60s": {
       "marks": 1,
       "status": "demonstrated",
       "evidence": "evidence/screenshots/07_table.png; tests/test_integration.py::test_real_key_benchmark_async_and_stops",
-      "sample_run": "2048-bit n not factored; 145,350,000 divisions in 60.02s; estimate sqrt(n)~=2^1024 (labelled asymptotic estimate)"
+      "sample_run": "2048-bit n not factored; 147,500,000 divisions in 60.02s; estimate sqrt(n)~=2^1024 (labelled asymptotic estimate)"
     }
   },
   "security_inspection": {
