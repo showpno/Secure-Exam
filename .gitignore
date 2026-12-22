@@ -7,3 +7,4 @@ storage/data/
 *.sqlite3
 report/*.aux
 report/*.log
+SecureExam_Submission.zip

@@ -99,20 +99,11 @@ class ReportDoc(BaseDocTemplate):
         self.tbl_counter = 0
         frame = Frame(MARGIN, MARGIN, PAGE_W - 2 * MARGIN, PAGE_H - 2 * MARGIN - 12 * mm,
                       id="body", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
-        cover = Frame(MARGIN, MARGIN, PAGE_W - 2 * MARGIN, PAGE_H - 2 * MARGIN,
-                      id="cover", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
+        # No cover page: the student attaches their own university cover, so the
+        # document opens directly on the Abstract as page 1.
         self.addPageTemplates([
-            PageTemplate(id="cover", frames=[cover], onPage=self._cover_bg),
             PageTemplate(id="body", frames=[frame], onPage=self._header_footer),
         ])
-
-    def _cover_bg(self, canvas, doc):
-        canvas.saveState()
-        canvas.setFillColor(INK)
-        canvas.rect(0, PAGE_H - 70 * mm, PAGE_W, 70 * mm, fill=1, stroke=0)
-        canvas.setFillColor(TEAL)
-        canvas.rect(0, PAGE_H - 70 * mm - 4, PAGE_W, 4, fill=1, stroke=0)
-        canvas.restoreState()
 
     def _header_footer(self, canvas, doc):
         canvas.saveState()

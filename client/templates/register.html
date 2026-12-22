@@ -12,9 +12,10 @@ password-encrypted bundle on this machine.</p>
     <form method="post" action="{{ url_for('register') }}" autocomplete="off">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label for="full_name">Full name</label>
-      <input id="full_name" name="full_name" type="text" required>
+      <input id="full_name" name="full_name" type="text" required maxlength="80">
       <label for="login">Login identifier (unique)</label>
-      <input id="login" name="login" type="text" required>
+      <input id="login" name="login" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,31}" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <p class="help">3–32 characters: letters, digits, dot, dash or underscore.</p>
       <label for="role">Role</label>
       <select id="role" name="role" required>
         <option value="teacher">Teacher — 2048-bit RSA + ElGamal signing</option>
@@ -41,7 +42,7 @@ password-encrypted bundle on this machine.</p>
     <p class="help"><strong>Test Controller</strong> is a second controller whose
     RSA key is deliberately weak (two 24-bit primes, n ≈ 48 bits). It exists only
     for the security-evaluation demonstration and is labelled weak everywhere.</p>
-    <p class="help">Already registered? <a href="{{ url_for('login') }}">Sign in</a>.</p>
+    <p class="help">Already registered? <a class="touch" href="{{ url_for('login') }}">Sign in</a>.</p>
   </div>
 </div>
 {% endblock %}

@@ -112,6 +112,12 @@ def main():
         page.goto(C + "/inbox")
         shot(page, "03_inbox.png", "span.pill.verified"); cx.close()
 
+        # 08 verified paper view (checks + on-screen text)
+        cx = ctx(); page = cx.new_page(); login(page, "examctl")
+        page.goto(C + "/inbox")
+        page.click("a:has-text('Open verified paper')")
+        shot(page, "08_paper.png", "text=Paper contents"); cx.close()
+
         # 04 blocked (tampered)
         cx = ctx(); page = cx.new_page(); login(page, "examctl")
         page.goto(C + f"/paper/{bad_rid}")

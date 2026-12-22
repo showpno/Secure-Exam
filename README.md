@@ -59,9 +59,13 @@ Then open **http://127.0.0.1:5001**. Ctrl-C (POSIX) or Enter (PowerShell) stops 
 .venv/bin/python -m pytest -q
 ```
 
-48 tests: number theory, RSA/CRT/OAEP, ElGamal, AES-GCM/SHA-256 known-answer,
-the versioned envelope (incl. tamper branches), the Task-4 factorization
-demonstration, and the live two-process integration flow.
+103 tests: number theory, RSA/CRT/OAEP, ElGamal (incl. signature range
+boundaries), AES-GCM/SHA-256 known-answer, the versioned envelope (incl. tamper
+branches), the Task-4 factorization demonstration, the live two-process
+integration flow, and `tests/test_hardening.py` (IDOR, login/path validation,
+the 20-case stored-record tamper matrix, storage-down / missing-key never
+reported as Tampered, persisted key pins, attacker-job ownership, Host/CSRF
+guards, file permissions). Use `-o addopts="" -v` for a per-test listing.
 
 ## Reset
 
@@ -122,8 +126,17 @@ run_demo.sh / run_demo.ps1   launchers
 
 ## Submission archive
 
-Exclude from any submission zip: `.venv/`, `client/profiles/` (local key bundles),
-`storage/data/` (database), and any real documents. These are git-ignored.
+`SecureExam_Submission.zip` in the repository root is built from the committed
+tree (`git archive`), so it never contains `.venv/`, `client/profiles/` (local
+key bundles and pin files), `storage/data/` (database), caches, or the zip
+itself. It is git-ignored. Rebuild it with:
+
+```bash
+git archive --format=zip --prefix=SecureExam/ -o SecureExam_Submission.zip HEAD
+```
+
+The report PDF has no cover page: it starts on page 1 with the Abstract, so a
+university cover page can be attached in front of it.
 
 See **`docs/viva.md`** for 12 viva questions with short English answers and Bangla
 explanations.

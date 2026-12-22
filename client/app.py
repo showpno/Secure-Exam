@@ -13,8 +13,12 @@ written to disk, no logging of secrets.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import io
+import json
 import os
+import re
 import secrets as pysecrets
 import threading
 import time
@@ -29,7 +33,9 @@ from flask import (
 from .crypto.rsa import generate_rsa_keypair
 from .crypto.elgamal import generate_elgamal_keypair
 from .crypto.aesgcm import new_aes_key
-from .crypto.keybundle import create_bundle, open_bundle, bundle_exists, BundleError
+from .crypto.keybundle import (
+    create_bundle, open_bundle, bundle_exists, BundleError, write_private_file,
+)
 from .crypto.fingerprint import rsa_fingerprint, elgamal_fingerprint, key_id
 from .envelope import seal_paper, open_record, SealedRecord, TamperError, VerifyError
 from .keys import (
@@ -37,6 +43,7 @@ from .keys import (
     eg_priv_to_dict, eg_priv_from_dict, eg_pub_from_dict,
 )
 from .rsa_complexity_benchmark import factor_toy_semiprime, benchmark_2048_semiprime
+from .pdfpreview import pdf_text_preview
 
 CLIENT_PORT = int(os.environ.get("SECUREEXAM_CLIENT_PORT", "5001"))
 STORAGE_PORT = int(os.environ.get("SECUREEXAM_STORAGE_PORT", "5002"))
@@ -54,9 +61,17 @@ ALLOWED_ORIGINS = {f"http://127.0.0.1:{CLIENT_PORT}", f"http://localhost:{CLIENT
 ROLE_LABELS = {
     "teacher": "Teacher",
     "exam_controller": "Exam Controller",
-    "test_controller": "Test Controller",
+    "test_controller": "Test Controller (weak 48-bit)",
     "attacker": "Attacker",
 }
+CONTROLLER_ROLES = ("exam_controller", "test_controller")
+
+# Same rule as storage: 3-32 chars, [A-Za-z0-9_.-], must start alphanumeric.
+# No separators, no "..", so a login can never escape PROFILES_DIR.
+LOGIN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{2,31}$")
+RECORD_ID_RE = re.compile(r"^rec-[0-9a-f]{12}$")
+JOB_ID_RE = re.compile(r"^[0-9a-f]{32}$")
+MAX_JOBS_PER_ATTACKER = 2
 
 # ---- in-memory server-side session store (opaque id in cookie) ----
 _STORE: dict[str, dict] = {}
@@ -65,9 +80,65 @@ _JOBS: dict[str, dict] = {}
 _JOBS_LOCK = threading.Lock()
 
 
+def valid_login(login) -> bool:
+    return isinstance(login, str) and bool(LOGIN_RE.match(login))
+
+
 def _profile_dir(login: str) -> str:
-    safe = "".join(ch for ch in login if ch.isalnum() or ch in "-_.")
-    return os.path.join(PROFILES_DIR, safe)
+    # Defence in depth: callers validate first, but never build a path from an
+    # invalid identifier, and confirm the result stays inside PROFILES_DIR.
+    if not valid_login(login):
+        raise ValueError("invalid login identifier")
+    root = os.path.realpath(PROFILES_DIR)
+    path = os.path.realpath(os.path.join(root, login))
+    if os.path.dirname(path) != root:
+        raise ValueError("profile path escapes the profiles directory")
+    return path
+
+
+def _safe_filename(name: str) -> str:
+    """Filename safe for display and a Content-Disposition header."""
+    base = os.path.basename((name or "").replace("\\", "/"))
+    base = "".join(ch for ch in base if ch.isalnum() or ch in " ._-()")[:100].strip(" .")
+    if not base:
+        base = "paper"
+    if not base.lower().endswith(".pdf"):
+        base += ".pdf"
+    return base
+
+
+# ---- sender-key pins, persisted per login and integrity-protected ----
+def _pins_path(login: str) -> str:
+    return os.path.join(_profile_dir(login), "pins.json")
+
+
+def _pins_mac_key(storage_secret: str) -> bytes:
+    return hashlib.sha256(b"secureexam-pins-v1:" + storage_secret.encode("utf-8")).digest()
+
+
+def _load_pins(login: str, storage_secret: str):
+    """Return (pins, ok). ok=False means the pin file exists but fails its MAC:
+    the client then refuses to trust ANY sender key (fail closed -> Locked)."""
+    path = _pins_path(login)
+    if not os.path.exists(path):
+        return {}, True
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            doc = json.load(f)
+        body = json.dumps(doc["pins"], sort_keys=True).encode("utf-8")
+        mac = hmac.new(_pins_mac_key(storage_secret), body, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(mac, doc["mac"]):
+            return {}, False
+        return {k: tuple(v) for k, v in doc["pins"].items()}, True
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}, False
+
+
+def _save_pins(login: str, storage_secret: str, pins: dict) -> None:
+    plain = {k: list(v) for k, v in pins.items()}
+    body = json.dumps(plain, sort_keys=True).encode("utf-8")
+    mac = hmac.new(_pins_mac_key(storage_secret), body, hashlib.sha256).hexdigest()
+    write_private_file(_pins_path(login), json.dumps({"pins": plain, "mac": mac}).encode("utf-8"))
 
 
 def _bundle_path(login: str) -> str:
@@ -91,7 +162,7 @@ def create_app() -> Flask:
     @app.before_request
     def _guard():
         host = request.headers.get("Host", "")
-        if host and host not in ALLOWED_HOSTS and not host.startswith("127.0.0.1") and not host.startswith("localhost"):
+        if host not in ALLOWED_HOSTS:   # exact allowlist (DNS-rebinding defence)
             abort(400, "bad host")
         if request.method == "POST":
             origin = request.headers.get("Origin")
@@ -102,7 +173,8 @@ def create_app() -> Flask:
                 abort(403, "bad origin")
             # CSRF: double-submit token
             form_tok = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
-            if not form_tok or form_tok != session.get("csrf_token"):
+            expected = session.get("csrf_token") or ""
+            if not form_tok or not expected or not hmac.compare_digest(str(form_tok), expected):
                 abort(400, "bad csrf token")
         # bind current server-side session
         sid = session.get("sid")
@@ -131,10 +203,15 @@ def create_app() -> Flask:
         }
 
     def _login_session(login, role, full_name, token, payload):
+        # rotate: drop any server-side session this browser already had
+        old = session.get("sid")
+        if old:
+            _STORE.pop(old, None)
         sid = pysecrets.token_urlsafe(24)
+        pins, pins_ok = _load_pins(login, payload["storage_secret"])
         _STORE[sid] = {
             "login": login, "role": role, "full_name": full_name,
-            "token": token, "payload": payload, "pins": {},
+            "token": token, "payload": payload, "pins": pins, "pins_ok": pins_ok,
             "created": time.time(),
         }
         session["sid"] = sid
@@ -183,6 +260,11 @@ def create_app() -> Flask:
         err = None
         if not full_name or not login or role not in ROLE_LABELS:
             err = "Please provide a full name, a login, and a valid role."
+        elif len(full_name) > 80 or any(not ch.isprintable() for ch in full_name):
+            err = "Full name must be at most 80 printable characters."
+        elif not valid_login(login):
+            err = ("Login must be 3–32 characters: letters, digits, dot, dash or "
+                   "underscore, starting with a letter or digit.")
         elif len(password) < 8:
             err = "Password must be at least 8 characters."
         elif password != confirm:
@@ -263,7 +345,7 @@ def create_app() -> Flask:
     def login_post():
         login_id = (request.form.get("login") or "").strip()
         password = request.form.get("password") or ""
-        if not bundle_exists(_bundle_path(login_id)):
+        if not valid_login(login_id) or not bundle_exists(_bundle_path(login_id)):
             return render_template("login.html", error="No local key bundle for that login on this machine."), 400
         try:
             payload = open_bundle(_bundle_path(login_id), password)
@@ -299,6 +381,10 @@ def create_app() -> Flask:
     # ---------- pinning helper ----------
     def _pinned_pubkey(s, login):
         """Fetch a sender's public key, pinning it on first sight; stop on change."""
+        if not s.get("pins_ok", True):
+            raise VerifyError("local pin store failed its integrity check")
+        if not valid_login(login):
+            raise VerifyError("invalid login")
         r = _storage("GET", f"/pubkey/{login}", token=s["token"])
         if r.status_code != 200:
             raise VerifyError("public key unavailable")
@@ -307,8 +393,13 @@ def create_app() -> Flask:
         pinned = s["pins"].get(login)
         if pinned is None:
             s["pins"][login] = fpr
-        elif pinned != fpr:
-            raise VerifyError("pinned key changed unexpectedly for " + login)
+            try:
+                _save_pins(s["login"], s["payload"]["storage_secret"], s["pins"])
+            except OSError:
+                pass  # pin still enforced for this session
+        elif tuple(pinned) != fpr:
+            raise VerifyError("pinned key changed unexpectedly for " + login +
+                              " (fingerprint or key version differs)")
         return data
 
     # ---------- teacher dispatch ----------
@@ -320,7 +411,7 @@ def create_app() -> Flask:
         except requests.RequestException:
             dr = {"entries": []}
         controllers = [e for e in dr.get("entries", [])
-                       if e["role"] in ("exam_controller", "test_controller")]
+                       if e["role"] in CONTROLLER_ROLES]
         # fresh idempotency token to prevent double-send
         session["dispatch_nonce"] = pysecrets.token_hex(8)
         return render_template("teacher.html", controllers=controllers,
@@ -331,15 +422,19 @@ def create_app() -> Flask:
         s = _require("teacher")
         recipient = (request.form.get("recipient") or "").strip()
         nonce = request.form.get("dispatch_nonce") or ""
-        if nonce != session.get("dispatch_nonce"):
+        expected_nonce = session.get("dispatch_nonce") or ""
+        if not nonce or not expected_nonce or not hmac.compare_digest(nonce, expected_nonce):
             abort(400, "stale or duplicate submission")
+        if not valid_login(recipient):
+            session.pop("dispatch_nonce", None)
+            abort(400, "invalid recipient")
         session.pop("dispatch_nonce", None)  # consume: idempotent, no double send
 
         # Read the PDF bytes (uploaded, or a built-in synthetic sample).
         up = request.files.get("pdf")
         if up and up.filename:
             pdf_bytes = up.read(MAX_PDF_BYTES + 1)
-            filename = os.path.basename(up.filename)
+            filename = _safe_filename(up.filename)
         else:
             filename = "SYNTHETIC_sample.pdf"
             pdf_bytes = _synthetic_pdf(s["full_name"], recipient)
@@ -356,6 +451,10 @@ def create_app() -> Flask:
             recip = _pinned_pubkey(s, recipient)
         except VerifyError as exc:
             abort(400, str(exc))
+        except (requests.RequestException, ValueError):
+            abort(503, "storage unreachable")
+        if recip.get("role") not in CONTROLLER_ROLES:
+            abort(400, "recipient is not a controller")
         rsa_pub = rsa_pub_from_dict(recip["rsa"])
 
         teacher_eg = eg_priv_from_dict(s["payload"]["eg_priv"])
@@ -379,9 +478,13 @@ def create_app() -> Flask:
             recipient_rsa_pub=rsa_pub, recipient_key_id=recipient_key_id,
         )
         receipt["alg"] = sealed.alg
-        receipt["steps"].append(("Digest signed with ElGamal", f"(r,s) {str(sealed.dispatch_sig.r)[:8]}…"))
-        receipt["steps"].append(("Paper encrypted with AES-GCM", "fresh 128-bit key + nonce"))
-        wrap_desc = "RSA-OAEP (2048-bit)" if sealed.wrapped_key else "four textbook blocks (48-bit weak key)"
+        ps = sealed.paper_sig
+        receipt["steps"].append(("Digest signed with ElGamal",
+                                 f"r={str(ps.r)[:10]}… s={str(ps.s)[:10]}…"))
+        receipt["steps"].append(("Paper encrypted with AES-128-GCM",
+                                 f"fresh 128-bit key, 96-bit nonce {sealed.nonce.hex()[:8]}…, header bound as AAD"))
+        wrap_desc = ("RSA-OAEP SHA-256/MGF1 (2048-bit)" if sealed.wrapped_key
+                     else "four textbook RSA blocks (WEAK 48-bit key)")
         receipt["steps"].append(("AES key wrapped with recipient RSA", wrap_desc))
 
         try:
@@ -396,15 +499,26 @@ def create_app() -> Flask:
         receipt["receipt_id"] = body.get("receipt_id")
 
         # refresh controllers list + a new nonce for the next dispatch
-        dr = _storage("GET", "/directory", token=s["token"]).json()
-        controllers = [e for e in dr.get("entries", []) if e["role"] in ("exam_controller", "test_controller")]
+        try:
+            dr = _storage("GET", "/directory", token=s["token"]).json()
+        except (requests.RequestException, ValueError):
+            dr = {"entries": []}
+        controllers = [e for e in dr.get("entries", []) if e["role"] in CONTROLLER_ROLES]
         session["dispatch_nonce"] = pysecrets.token_hex(8)
         return render_template("teacher.html", controllers=controllers,
                                dispatch_nonce=session["dispatch_nonce"], receipt=receipt)
 
     # ---------- controller inbox / verify ----------
     def _verify_record(s, record_id):
-        """Return (status, open_result_or_None, detail). Revalidates on each call."""
+        """Return (status, open_result_or_None, detail). Revalidates on each call.
+
+        Tampered  -> the stored envelope was modified (ciphertext, AAD/header,
+                     wrapped key, signature or structure); nothing is released.
+        Locked    -> not authorized, or the sender key is missing / changed.
+        Unable to verify -> storage unreachable/erroring or unsupported version.
+        """
+        if not RECORD_ID_RE.match(record_id or ""):
+            return "Locked", None, "unknown record"
         try:
             r = _storage("GET", f"/record/{record_id}", token=s["token"])
         except requests.RequestException:
@@ -413,16 +527,29 @@ def create_app() -> Flask:
             return "Locked", None, "not authorized for this record"
         if r.status_code != 200:
             return "Unable to verify", None, f"server error {r.status_code}"
-        body = r.json()
-        sealed = SealedRecord.from_storage_json(body["sealed"])
-        sender = body["sender_login"]
+        try:
+            body = r.json()
+            sender = body["sender_login"]
+        except (ValueError, KeyError, TypeError):
+            return "Unable to verify", None, "malformed server response"
+        try:
+            sealed = SealedRecord.from_storage_json(body["sealed"])
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return "Tampered", None, "stored envelope is malformed (modified at rest)"
+        if sealed.record_id != record_id:
+            return "Tampered", None, "envelope record id does not match the requested record"
         try:
             sender_pub = _pinned_pubkey(s, sender)
         except VerifyError as exc:
             return "Locked", None, str(exc)
+        except (requests.RequestException, ValueError):
+            return "Unable to verify", None, "storage unreachable while fetching the sender key"
         if "eg" not in sender_pub:
             return "Locked", None, "sender has no signing key"
-        teacher_eg_pub = eg_pub_from_dict(sender_pub["eg"])
+        try:
+            teacher_eg_pub = eg_pub_from_dict(sender_pub["eg"])
+        except (ValueError, KeyError, TypeError):
+            return "Locked", None, "sender signing key unusable"
         rsa_priv = rsa_priv_from_dict(s["payload"]["rsa_priv"])
         try:
             res = open_record(sealed, recipient_rsa_priv=rsa_priv, teacher_eg_pub=teacher_eg_pub)
@@ -431,50 +558,66 @@ def create_app() -> Flask:
             return "Tampered", None, str(exc)
         except VerifyError as exc:
             return "Unable to verify", None, str(exc)
+        except Exception:   # any unexpected failure: fail closed, never release
+            return "Unable to verify", None, "verification could not complete"
 
     @app.get("/inbox")
     def inbox():
         s = _require()
-        if s["role"] not in ("exam_controller", "test_controller"):
+        if s["role"] not in CONTROLLER_ROLES:
             abort(403)
+        storage_error = None
         try:
             rr = _storage("GET", "/records", token=s["token"])
-            records = rr.json().get("records", [])
-        except requests.RequestException:
+            records = rr.json().get("records", []) if rr.status_code == 200 else []
+            if rr.status_code != 200:
+                storage_error = f"Storage returned {rr.status_code}; papers cannot be verified right now."
+        except (requests.RequestException, ValueError):
             records = []
+            storage_error = "Storage service unreachable; papers cannot be verified right now."
         rows = []
         for rec in records:
             status, res, detail = _verify_record(s, rec["record_id"])
             rows.append({"record_id": rec["record_id"], "sender": rec["sender_login"],
                          "alg": rec.get("alg"), "status": status,
                          "filename": res.filename if res else None})
-        return render_template("inbox.html", rows=rows)
+        return render_template("inbox.html", rows=rows, storage_error=storage_error,
+                               weak=(s["role"] == "test_controller"))
 
     @app.get("/paper/<record_id>")
     def open_paper(record_id):
         s = _require()
-        if s["role"] not in ("exam_controller", "test_controller"):
+        if s["role"] not in CONTROLLER_ROLES:
             abort(403)
         status, res, detail = _verify_record(s, record_id)  # revalidate on open
         if status != "Verified" or res is None:
-            # block preview/download on any non-verified status
+            # block preview/download on any non-verified status (0 bytes released)
             return render_template("blocked.html", record_id=record_id, status=status, detail=detail), 403
-        # stash verified bytes in session store for an explicit download
-        s.setdefault("verified", {})[record_id] = (res.filename, res.pdf_bytes)
-        return render_template("paper.html", record_id=record_id, filename=res.filename,
-                               size=len(res.pdf_bytes), digest=res.paper_digest.hex())
+        alg = "four-block" if s["role"] == "test_controller" else "oaep"
+        checks = [
+            ("Pinned sender key", "fingerprint and key version match the pin"),
+            ("AES key decrypted with RSA (using CRT)",
+             "four textbook blocks, WEAK 48-bit key" if alg == "four-block" else "RSA-OAEP SHA-256, 2048-bit"),
+            ("Paper decrypted with AES-128-GCM", "tag and header AAD authenticated"),
+            ("SHA-256 recomputed", "matches the signed digest"),
+            ("ElGamal signature valid", "over the paper hash and the dispatch context"),
+        ]
+        return render_template("paper.html", record_id=record_id,
+                               filename=_safe_filename(res.filename),
+                               size=len(res.pdf_bytes), digest=res.paper_digest.hex(),
+                               checks=checks, preview=pdf_text_preview(res.pdf_bytes))
 
     @app.get("/paper/<record_id>/download")
     def download_paper(record_id):
         s = _require()
-        if s["role"] not in ("exam_controller", "test_controller"):
+        if s["role"] not in CONTROLLER_ROLES:
             abort(403)
         # must be verified in THIS session (re-verify to avoid stale labels)
         status, res, _ = _verify_record(s, record_id)
         if status != "Verified" or res is None:
             abort(403, "not verified")
         return Response(res.pdf_bytes, mimetype="application/pdf",
-                        headers={"Content-Disposition": f'attachment; filename="{res.filename}"',
+                        headers={"Content-Disposition": f'attachment; filename="{_safe_filename(res.filename)}"',
                                  "Cache-Control": "no-store"})
 
     # ---------- attacker view ----------
@@ -491,33 +634,47 @@ def create_app() -> Flask:
     def attacker_break(row):
         s = _require("attacker")
         try:
-            rec = _storage("GET", f"/attacker/record/{row}", token=s["token"]).json()["record"]
-        except (requests.RequestException, KeyError):
+            rr = _storage("GET", f"/attacker/record/{row}", token=s["token"])
+            rec = rr.json()["record"] if rr.status_code == 200 else None
+        except (requests.RequestException, KeyError, ValueError):
+            rec = None
+        if rec is None:
             abort(404)
         job_id = uuid.uuid4().hex
         with _JOBS_LOCK:
+            running = sum(1 for j in _JOBS.values()
+                          if j["owner"] == s["login"] and j["status"] == "running")
+            if running >= MAX_JOBS_PER_ATTACKER:
+                return jsonify(error="too many attacks running; wait for one to finish"), 429
             _JOBS[job_id] = {"status": "running", "row": row, "kind": None,
-                             "result": None, "started": time.time()}
+                             "result": None, "started": time.time(), "owner": s["login"]}
         t = threading.Thread(target=_run_break_job, args=(job_id, rec), daemon=True)
         t.start()
         return jsonify(job_id=job_id, status="running")
+
+    def _own_job(s, job_id):
+        """Jobs are bound to the attacker login that started them (no IDOR)."""
+        if not JOB_ID_RE.match(job_id or ""):
+            abort(404)
+        job = _JOBS.get(job_id)
+        if not job or not hmac.compare_digest(job["owner"], s["login"]):
+            abort(404)
+        return job
 
     @app.get("/attacker/job/<job_id>")
     def attacker_job(job_id):
         s = _require("attacker")
         with _JOBS_LOCK:
-            job = _JOBS.get(job_id)
-            if not job:
-                abort(404)
-            out = {k: v for k, v in job.items() if k != "paper_bytes"}
+            job = _own_job(s, job_id)
+            out = {k: v for k, v in job.items() if k not in ("paper_bytes", "owner")}
         return jsonify(out)
 
     @app.get("/attacker/job/<job_id>/paper")
     def attacker_job_paper(job_id):
         s = _require("attacker")
         with _JOBS_LOCK:
-            job = _JOBS.get(job_id)
-            if not job or not job.get("paper_bytes"):
+            job = _own_job(s, job_id)
+            if not job.get("paper_bytes"):
                 abort(404)
             data = job["paper_bytes"]
         return Response(data, mimetype="application/pdf",
@@ -568,6 +725,8 @@ def _run_break_job(job_id, rec):
             pub = res.to_public_dict()
             if pdf_for_download is not None:
                 pub["recovered_pdf_len"] = len(pdf_for_download)
+                # show the recovered paper ON SCREEN (text extracted in memory)
+                pub["recovered_text"] = pdf_text_preview(pdf_for_download, limit=1200)
             with _JOBS_LOCK:
                 job = _JOBS[job_id]
                 job["kind"] = "toy"

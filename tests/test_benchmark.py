@@ -83,3 +83,16 @@ def test_real_key_benchmark_respects_cooperative_cancel():
     )
     assert res.factored is False
     assert res.stopped_at_limit is True
+
+
+def test_toy_break_altered_block_reports_error_not_crash():
+    import os
+    from client.crypto.rsa import generate_rsa_keypair, fourblock_wrap
+    from client.rsa_complexity_benchmark import factor_toy_semiprime
+    pub = generate_rsa_keypair(48, prime_bits=24).public()
+    blocks = fourblock_wrap(os.urandom(16), pub)
+    blocks[2] = pub.n - 1                       # altered in transit
+    res = factor_toy_semiprime(pub.n, pub.e, blocks,
+                               {"nonce": os.urandom(12), "ciphertext": b"x" * 20,
+                                "tag": os.urandom(16), "aad": b""})
+    assert res.factored is True and res.paper_decrypted is False and res.error

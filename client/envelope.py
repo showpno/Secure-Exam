@@ -139,6 +139,10 @@ class SealedRecord:
     # Separate dispatch-context signature binding recipient+record to the teacher.
     dispatch_sig: ElGamalSignature
     dispatch_digest_hex: str
+    # The signature over the paper hash travels INSIDE the GCM ciphertext; it is
+    # kept here only on the sender side so the dispatch receipt can show it. It
+    # is never serialized to storage.
+    paper_sig: ElGamalSignature | None = None
 
     def to_storage_json(self) -> dict[str, Any]:
         """Serializable view committed to storage (no plaintext, no secrets)."""
@@ -247,6 +251,7 @@ def seal_paper(
         key_blocks=key_blocks,
         dispatch_sig=dispatch_sig,
         dispatch_digest_hex=dctx.hex(),
+        paper_sig=paper_sig,
     )
 
 
@@ -270,8 +275,9 @@ def open_record(
     Order: unwrap AES key (RSA-CRT) -> AES-GCM authenticate+decrypt (AAD bound)
     -> recompute digest and compare to signed digest -> verify ElGamal signature
     over the paper hash -> verify the dispatch-context signature. EVERY check must
-    pass before any bytes are released. Raises TamperError on integrity/signature
-    failure, VerifyError on structural/parameter problems.
+    pass before any bytes are released. Raises TamperError on any modification of
+    ciphertext, AAD/header, wrapped key or signature; VerifyError only for an
+    unsupported envelope version (a format this client does not know).
     """
     if record.version != ENVELOPE_VERSION:
         raise VerifyError(f"unknown envelope version {record.version!r}")
@@ -279,20 +285,22 @@ def open_record(
     # 1. unwrap the AES key with our RSA (CRT inside both paths)
     if record.alg == ALG_OAEP:
         if record.wrapped_key is None:
-            raise VerifyError("OAEP record missing wrapped_key")
+            raise TamperError("OAEP record has no wrapped key (envelope modified)")
         try:
             aes_key = oaep_unwrap(record.wrapped_key, recipient_rsa_priv)
         except Exception as exc:
             raise TamperError(f"OAEP unwrap failed: {exc}") from exc
     elif record.alg == ALG_FOURBLOCK:
         if not record.key_blocks:
-            raise VerifyError("four-block record missing key_blocks")
+            raise TamperError("four-block record has no key blocks (envelope modified)")
         try:
             aes_key = fourblock_unwrap(record.key_blocks, recipient_rsa_priv)
         except Exception as exc:
             raise TamperError(f"four-block unwrap failed: {exc}") from exc
     else:
-        raise VerifyError(f"unknown alg {record.alg!r}")
+        # within envelope v1 the alg tag is AAD-bound; an unknown value means the
+        # header was modified, not that the format is merely unsupported
+        raise TamperError(f"unknown alg tag {record.alg!r} (envelope modified)")
 
     # 2. authenticate + decrypt (AAD binds header identity)
     box = AESGCMCiphertext(nonce=record.nonce, ciphertext=record.ciphertext, tag=record.tag)

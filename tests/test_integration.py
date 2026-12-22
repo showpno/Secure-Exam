@@ -183,13 +183,15 @@ def test_duplicate_record_id_rejected(world):
     host = storage.split("//")[1]
     tok = requests.post(storage + "/auth", headers={"Host": host},
                         json={"login": "teacher1", "storage_secret": payload["storage_secret"]}).json()["token"]
-    # re-submit an existing record id -> duplicate status, not a second row
-    minimal = {"sealed": {"record_id": world["rid_exam"], "version": "1", "alg": "x",
-                          "sender_key_id": "s", "recipient_key_id": "r",
-                          "nonce_hex": "00", "ciphertext_hex": "00", "tag_hex": "00",
-                          "wrapped_key_hex": "00", "key_blocks": None,
-                          "dispatch_sig_r": "1", "dispatch_sig_s": "1", "dispatch_digest_hex": "00"},
-               "recipient_login": "examctl"}
+    # re-submit an existing (well-formed) record -> duplicate status, not a second row
+    conn = sqlite3.connect(world["db"]); conn.row_factory = sqlite3.Row
+    sealed = json.loads(conn.execute("SELECT sealed_json FROM records WHERE record_id=?",
+                                     (world["rid_exam"],)).fetchone()["sealed_json"])
+    count_before = conn.execute("SELECT COUNT(*) FROM records").fetchone()[0]
+    conn.close()
     r = requests.post(storage + "/records", headers={"Host": host, "Authorization": "Bearer " + tok,
-                      "Origin": base}, json=minimal)
+                      "Origin": base}, json={"sealed": sealed, "recipient_login": "examctl"})
+    conn = sqlite3.connect(world["db"])
+    assert conn.execute("SELECT COUNT(*) FROM records").fetchone()[0] == count_before
+    conn.close()
     assert r.json()["status"] == "duplicate"

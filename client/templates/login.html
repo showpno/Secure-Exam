@@ -10,13 +10,13 @@
     <form method="post" action="{{ url_for('login_post') }}" autocomplete="off">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label for="login">Login identifier</label>
-      <input id="login" name="login" type="text" required autofocus>
+      <input id="login" name="login" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,31}" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus>
       <label for="password">Passphrase</label>
       <input id="password" name="password" type="password" required>
       <p style="margin-top:18px"><button class="btn" type="submit">Sign in</button></p>
     </form>
     <hr class="hr">
-    <p class="help">No account yet? <a href="{{ url_for('register_form') }}">Register and generate keys</a>.</p>
+    <p class="help">No account yet? <a class="touch" href="{{ url_for('register_form') }}">Register and generate keys</a>.</p>
   </div>
   <div class="panel">
     <p class="eyebrow" style="margin-top:0">About</p>

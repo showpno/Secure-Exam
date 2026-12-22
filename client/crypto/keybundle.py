@@ -27,6 +27,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import secrets
 import stat
 from dataclasses import dataclass
 
@@ -110,12 +111,40 @@ def create_bundle(path: str, passphrase: str, payload: dict) -> None:
         "ct_b64": _b64(ct),
         "tag_b64": _b64(tag),
     }
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    # write then restrict permissions to owner read/write only
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(doc, f)
+    write_private_file(path, json.dumps(doc).encode("utf-8"))
+
+
+def write_private_file(path: str, data: bytes) -> None:
+    """Write `data` so the file is owner-only (0600) from the moment it exists.
+
+    The parent directory is created 0700, the bytes go to a temp file opened with
+    O_CREAT|O_EXCL and mode 0600 (no window with default-umask permissions), then
+    the temp file atomically replaces the target, so a crash never leaves a
+    half-written bundle behind.
+    """
+    d = os.path.dirname(os.path.abspath(path))
+    os.makedirs(d, mode=0o700, exist_ok=True)
     try:
-        os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)  # 0600
+        os.chmod(d, stat.S_IRWXU)  # 0700
+    except OSError:
+        pass
+    tmp = f"{path}.tmp-{os.getpid()}-{secrets.token_hex(4)}"
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(tmp, flags, stat.S_IRUSR | stat.S_IWUSR)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    try:
+        os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)  # 0600 (umask-independent)
     except OSError:
         pass  # best effort on platforms without POSIX perms
 

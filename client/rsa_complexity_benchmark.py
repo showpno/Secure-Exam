@@ -274,6 +274,13 @@ def factor_toy_semiprime(
     aes_key = bytearray()
     for c in encrypted_key_blocks:
         m = pow(int(c), d, n)             # real modular exponentiation with recovered d
+        if m.bit_length() > 8 * FOURBLOCK_BLOCK_LEN:
+            # a genuine block always fits; a wider one means the intercepted
+            # block was altered in transit, so report it instead of crashing
+            result.error = "a recovered key block does not fit 4 bytes (intercepted block altered)"
+            result.recover_seconds = time.perf_counter() - recover_start
+            result.total_seconds = factor_seconds + result.recover_seconds
+            return result
         aes_key += int(m).to_bytes(FOURBLOCK_BLOCK_LEN, "big")
     if len(aes_key) != AES_KEY_LEN:
         result.error = "reassembled AES key has wrong length"

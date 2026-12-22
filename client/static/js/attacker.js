@@ -40,6 +40,10 @@
     html += cell("Total recover time (s)", Number(r.total_seconds).toFixed(4));
     html += cell("Paper decrypted", r.paper_decrypted ? "yes (" + r.recovered_paper_len + " bytes)" : "no");
     html += "</div>";
+    if (r.paper_decrypted && r.recovered_text) {
+      html += '<p class="eyebrow">Recovered paper (text decrypted with the recovered key)</p>' +
+        '<pre class="recovered">' + esc(r.recovered_text) + "</pre>";
+    }
     if (r.paper_decrypted) {
       html += '<div class="row-actions"><a class="btn secondary" href="/attacker/job/' +
         encodeURIComponent(job.job_id) + '/paper">Download recovered paper</a></div>';
@@ -105,6 +109,7 @@
       })
         .then(function (r) { return r.json(); })
         .then(function (resp) {
+          if (!resp.job_id) throw (resp.error || "request refused");
           poll(resp.job_id, row, weak, spinnerEl, resultEl, btn, benchMsg);
         })
         .catch(function (e) {

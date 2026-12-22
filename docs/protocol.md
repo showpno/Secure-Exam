@@ -6,7 +6,13 @@ variants. Implemented in `client/envelope.py`.
 
 ## Versioning
 
-- `version = "1"`. Unknown versions are rejected (`VerifyError`).
+- `version = "1"`. Unknown versions are rejected (`VerifyError` → UI status
+  *Unable to verify*: a format this client does not know, not evidence of tampering).
+- Inside v1, an unknown `alg` tag, a missing `wrapped_key_hex` / `key_blocks`,
+  or a stored record that no longer parses is treated as modification
+  (`TamperError` → *Tampered*, zero bytes released).
+- Storage refuses malformed records at intake (schema check in
+  `storage/app.py::validate_sealed`) and accepts papers only for controllers.
 - `alg` selects the wrap variant and is bound into the AAD:
   - `rsa-oaep-sha256+aesgcm` — production (2048-bit RSA-OAEP).
   - `rsa-4block-textbook+aesgcm` — **weak evaluation format** (48-bit Test

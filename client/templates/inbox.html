@@ -6,6 +6,10 @@
 <p class="lead">Every paper sent to you, verified automatically after local unlock.
 A paper is released only when the AES-GCM tag, the recomputed SHA-256 digest and
 the ElGamal signature all check out against the pinned sender key.</p>
+{% if weak %}<p><span class="pill weak">Weak 48-bit evaluation key</span>
+<span class="help">Papers to this account use the deliberately weak four-block format.</span></p>{% endif %}
+{% if storage_error %}<div class="error-box" role="status">{{ storage_error }} This is
+not evidence of tampering.</div>{% endif %}
 <div class="panel">
   <div class="table-wrap">
   <table>

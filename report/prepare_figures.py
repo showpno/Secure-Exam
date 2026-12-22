@@ -27,20 +27,23 @@ def main():
     for src, dst in [("01_register.png", "fig_register.png"),
                      ("02_dispatch.png", "fig_dispatch.png"),
                      ("03_inbox.png", "fig_inbox.png"),
-                     ("04_blocked.png", "fig_blocked.png")]:
+                     ("04_blocked.png", "fig_blocked.png"),
+                     ("08_paper.png", "fig_paper.png")]:
         results[dst] = save(src, dst)[1]
+    # Crop boxes below are measured on the final evidence capture (panel borders
+    # detected at 2x device scale); re-measure if the screenshots are recaptured.
     # attacker interception: crop top (masthead + lead + intercept #1)
     results["fig_attacker.png"] = save("05_attacker.png", "fig_attacker.png",
-                                       (0, 0, 2880, 1680))[1]
+                                       (0, 0, 2880, 1350))[1]
     # toy-key break: crop the weak intercept title + result grid + download
     results["fig_break.png"] = save("06_break.png", "fig_break.png",
-                                    (0, 1330, 2880, 2600))[1]
+                                    (0, 1340, 2880, 3012))[1]
     # real-key benchmark result grid (Intercept #1 after running)
     results["fig_realbench.png"] = save("07_table.png", "fig_realbench.png",
-                                        (0, 560, 2880, 1120))[1]
+                                        (0, 580, 2880, 1712))[1]
     # Page-9 comparison table
     results["fig_table.png"] = save("07_table.png", "fig_table.png",
-                                   (0, 4230, 2880, 5138))[1]
+                                   (0, 4912, 2880, 5616))[1]
     # responsive mobile attacker (narrow) for the UX section
     results["fig_mobile.png"] = save("attacker_mobile.png", "fig_mobile.png")[1]
     for k, v in results.items():

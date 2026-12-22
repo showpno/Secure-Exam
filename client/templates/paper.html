@@ -5,13 +5,19 @@
 <h1>{{ filename }}</h1>
 <p><span class="pill verified">Verified</span></p>
 <div class="panel">
-  <p>This paper passed every check: AES-GCM authentication, SHA-256 digest match,
-  and a valid ElGamal signature from the pinned sender.</p>
+  <p>This paper passed every check, in order:</p>
+  {% for text, val in checks %}
+  <div class="step"><span class="k"><span class="check">✓</span>{{ text }}</span><span class="v">{{ val }}</span></div>
+  {% endfor %}
   <div class="kv">
     <span class="label">Record</span><span class="mono">{{ record_id }}</span>
     <span class="label">Size</span><span class="mono">{{ size }} bytes</span>
     <span class="label">SHA-256</span><span class="mono">{{ digest }}</span>
   </div>
+  {% if preview %}
+  <p class="eyebrow">Paper contents (text view, decrypted in memory)</p>
+  <pre class="recovered">{{ preview }}</pre>
+  {% endif %}
   <div class="row-actions">
     <a class="btn" href="{{ url_for('download_paper', record_id=record_id) }}">Download verified PDF</a>
     <a class="btn secondary" href="{{ url_for('inbox') }}">Back to inbox</a>

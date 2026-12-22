@@ -10,6 +10,42 @@ _Living status. Updated each milestone with commands, results, and open items._
 - Run tests: `.venv/bin/python -m pytest -q`
 - Launch demo: `./run_demo.sh` (POSIX) or `./run_demo.ps1` (Windows).
 
+## Final hardening audit (Prompt 4)
+
+Audit of every requirement against `client/`, `storage/`, templates and tests;
+fixes implemented and covered by `tests/test_hardening.py` (54 tests):
+
+- **Storage authz**: `/directory` and `/pubkey/<login>` require a session;
+  sessions expire (`SECUREEXAM_SESSION_TTL`, default 8 h); `/pubkey` returns role.
+- **Record intake**: strict sealed-record schema (record-id/key-id formats, hex
+  and length checks, only the two alg tags, exactly four decimal key blocks, no
+  extra fields); recipient must be an Exam/Test Controller; malformed → 400.
+- **Login identifiers**: `^[A-Za-z0-9][A-Za-z0-9_.-]{2,31}$` on client and
+  storage; `_profile_dir` refuses anything that resolves outside `PROFILES_DIR`.
+- **Tamper classification**: removed wrapped key / key blocks and unknown alg
+  tag now count as Tampered; malformed or corrupt stored JSON → Tampered; record
+  id mismatch → Tampered; storage down / sender key missing / pin changed →
+  Unable to verify or Locked, never Tampered. 20 stored-field edits tested live.
+- **Pins persisted** per login (`pins.json`, 0600, HMAC keyed from the bundle
+  secret); a tampered pin file fails closed (Locked).
+- **Attacker jobs** bound to the starting attacker login (other accounts get
+  404), max 2 concurrent per account; tampered key block reports an error
+  instead of crashing (`OverflowError` fixed in `factor_toy_semiprime`).
+- **Client guards**: exact Host allowlist (was prefix match), constant-time
+  CSRF and dispatch-nonce comparison, session rotation on login.
+- **Files**: bundle and pin files written 0600 from creation via O_EXCL temp
+  file + atomic replace; profile dir 0700.
+- **Uploads**: filename sanitised before display and Content-Disposition.
+- **UI**: receipt shows the paper signature (r, s), 96-bit nonce and AAD
+  binding; verified view lists each check and shows the paper text on screen;
+  the attacker's successful break shows the recovered paper on screen; weak key
+  labelled in the role chip, recipient list and inbox; all controls ≥ 44 px
+  (skip link, Sign out, summary toggles, auth links); 390 px: zero horizontal
+  overflow on login, register, dispatch receipt, inbox, verified paper, attacker
+  after a break.
+- **Report**: cover page removed (page 1 = Abstract); figures re-cropped from
+  the final capture; new Screen 3 verified-view figure.
+
 ## Independent review (Prompt 3)
 
 Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv:
@@ -42,7 +78,7 @@ Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv
 
 ## Test suite
 
-`.venv/bin/python -m pytest -q` → **48 passed** (last run 18.2 s).
+`.venv/bin/python -m pytest -q` → **103 passed** (last run ≈ 33 s).
 
 | File | Tests | Covers |
 |---|---|---|
@@ -51,8 +87,9 @@ Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv
 | test_rsa.py | 7 | 2048 keygen, CRT==plain RSA, OAEP (incl. leading-zero), weak key, four-block |
 | test_elgamal.py | 7 | safe-prime check, sign/verify, range/forgery, fresh nonce |
 | test_envelope.py | 9 | OAEP + four-block envelopes, tamper/AAD/wrong-key/version branches |
-| test_benchmark.py | 3 | toy-key break end to end; 2048 benchmark stop; cooperative cancel |
+| test_benchmark.py | 4 | toy-key break end to end; 2048 benchmark stop; cooperative cancel; altered block |
 | test_integration.py | 11 | live 4-role round trip, role isolation, tamper, raw attacker allowlist, Task-4 break + real benchmark |
+| test_hardening.py | 54 | IDOR, login/path validation, schema, tamper matrix, availability ≠ tamper, pins, job ownership, guards, perms |
 
 ## Task 4 — Semiprime Factorization Complexity Demonstration (captured evidence)
 
@@ -60,16 +97,16 @@ All figures from actual runs. Captured at source revision in
 `evidence/manifest.json`.
 
 **Toy key broken end to end (3 marks)** — `evidence/screenshots/06_break.png`
-- n = 48-bit; p = 11669159, q = 12889237, p·q == n ✓
-- d = 124305649722209 (equals the real private exponent)
-- recovered AES key = f460c43138c6daa117f0035f2dc6de46 (equals the key sent)
-- paper decrypted = yes (2076 bytes), downloadable
-- trial divisions = 5,834,579 · factor ≈ 0.29 s (one run; fresh keys each run)
+- n = 48-bit; p = 11748221, q = 15111571 (final capture)
+- d = 134318755526273
+- recovered AES key = df2a90330e8418e9eca9a946ef29b9df
+- paper decrypted = yes (2076 bytes inner payload), shown on screen and downloadable
+- trial divisions = 5,874,110 · factor 0.3052 s · total 0.3055 s (fresh keys each run)
 - Page-9 row: Test key · 48 bits · Yes, in seconds · **Broken**
 
 **Real key resists 60 s (1 mark)** — `evidence/screenshots/07_table.png`
 - 2048-bit n, factored = False, stopped at 60 s
-- 149,150,000 trial divisions in 60.01 s; estimate √n ≈ 2^1024 divisions
+- 145,350,000 trial divisions in 60.02 s; estimate √n ≈ 2^1024 divisions (labelled estimate)
 - Page-9 row: Real key · 2048 bits · No, stopped at 60 s · **Secure**
 
 **Attacker role + screen (1 mark)** — `evidence/screenshots/05_attacker.png`
@@ -96,14 +133,14 @@ All figures from actual runs. Captured at source revision in
 
 ## Report (Prompt 2)
 
-- `report/SecureExam_Report.pdf` — 23-page A4 academic report (allowed range
+- `report/SecureExam_Report.pdf` — A4 academic report without a cover page (see Prompt 4 for the page count) (allowed range
   20–30), built with ReportLab (no LaTeX). Every measured figure comes from the
   live runs in `evidence/manifest.json` (48-bit p/q/d, recovered AES key,
-  5,834,579 divisions in 0.29 s; 2048-bit 149,150,000 divisions in 60.01 s,
+  5,874,110 divisions in 0.31 s; 2048-bit 145,350,000 divisions in 60.02 s,
   √n ≈ 2^1024 estimate explicitly labelled). The Page-9 comparison table is
-  reproduced verbatim. All 11 screenshots and 5 vector diagrams are embedded.
+  reproduced verbatim. 10 screenshot figures and 5 vector diagrams are embedded.
 - Rebuild: `.venv/bin/python report/prepare_figures.py && .venv/bin/python report/build_report.py`
-- Editable cover/course fields live in `report/metadata.json` (course code,
+- Editable header/course fields live in `report/metadata.json` (course code,
   instructor, semester and date are left as `TODO` for the student to fill in).
 
 ## Honest gap list (remaining / out of scope for Prompt 1)
