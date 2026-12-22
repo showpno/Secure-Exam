@@ -1,7 +1,7 @@
 """
 Build SecureExam_Submission.zip: the committed source tree and freshly seeded
 demo accounts in their normal runtime locations. The report PDF (handed in
-separately), docs/viva.md, docs/milestone-notes.md, .venv, caches, logs and your own local accounts are
+separately), docs/viva.md, docs/milestone-notes.md, STATUS.md, .venv, caches, logs and your own local accounts are
 left out.
 
     python scripts/build_zip.py
@@ -27,7 +27,7 @@ def main() -> int:
         print("ERROR: commit your changes first; the ZIP is built from the committed tree.")
         return 1
     run("git", "archive", "--format=zip", "--prefix=SecureExam/", "-o", OUT, "HEAD",
-        "--", ".", ":(exclude)docs/viva.md", ":(exclude)docs/milestone-notes.md",
+        "--", ".", ":(exclude)docs/viva.md", ":(exclude)docs/milestone-notes.md", ":(exclude)STATUS.md",
         ":(exclude)report/SecureExam_Report.pdf")
     with tempfile.TemporaryDirectory() as tmp:
         db = os.path.join(tmp, "data", "secureexam.sqlite3")
@@ -49,7 +49,7 @@ def main() -> int:
                     z.writestr(info, f.read())
     with zipfile.ZipFile(OUT) as z:
         for name in z.namelist():
-            if re.search(r"viva\.md$|milestone-notes\.md$|SecureExam_Report\.pdf$|\.venv/|__pycache__|\.pytest_cache|\.log$|\.pyc$|-wal$|-shm$", name):
+            if re.search(r"viva\.md$|milestone-notes\.md$|STATUS\.md$|SecureExam_Report\.pdf$|\.venv/|__pycache__|\.pytest_cache|\.log$|\.pyc$|-wal$|-shm$", name):
                 print("ERROR: unwanted file in ZIP:", name)
                 return 1
             if PRIVATE.search(z.read(name)):
