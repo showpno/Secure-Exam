@@ -1,4 +1,4 @@
-# SecureExam — 12 viva questions
+# SecureExam — 13 viva questions
 
 Short English answers with a Bangla explanation each. Written to be defended
 orally.
@@ -68,12 +68,14 @@ failing.
 **English.** Trial division searches divisors up to √n. For 48-bit n, √n ≈ 2²⁴ ≈
 16.7 million — a few million divisions, under a second. For 2048-bit n, √n ≈ 2¹⁰²⁴
 divisions, which no computer can finish. Same algorithm, astronomically bigger
-search space. Our runs show ~5.8M divisions (toy, ~0.3 s) vs ~1.5×10⁸ divisions
-in 60 s that still factor nothing (real).
+search space. In the final captured run the toy key fell after 5,874,110
+divisions in 0.31 s, while 145,350,000 divisions in 60 s still factored nothing
+(real key). Exact counts vary per run because fresh keys are generated.
 **বাংলা.** Trial division √n পর্যন্ত ভাজক খোঁজে। ৪৮-বিটে √n ≈ ২²⁴ ≈ ১.৬৭ কোটি —
 এক সেকেন্ডেরও কম। ২০৪৮-বিটে √n ≈ ২¹⁰²⁴ — কোনো কম্পিউটার শেষ করতে পারে না। একই
-অ্যালগরিদম, বিশাল বড় search space। আমাদের রানে দেখা যায় টয়-কী ~৫৮ লক্ষ ভাগে ~০.৩
-সেকেন্ডে ভাঙে, আসল কী ৬০ সেকেন্ডে ~১৫ কোটি ভাগেও ভাঙে না।
+অ্যালগরিদম, বিশাল বড় search space। চূড়ান্ত রানে টয়-কী ৫৮,৭৪,১১০ ভাগে ০.৩১
+সেকেন্ডে ভাঙে, আসল কী ৬০ সেকেন্ডে ১৪,৫৩,৫০,০০০ ভাগেও ভাঙে না। প্রতি রানে নতুন কী
+তৈরি হয়, তাই সংখ্যা একটু বদলায়।
 
 ### 8. Why four blocks for the Test Controller instead of OAEP?
 **English.** OAEP pads the message up to the modulus size; a 48-bit modulus is far
@@ -130,3 +132,20 @@ are documented, not hidden.
 মেমরিতে থাকে। হাতে-লেখা ক্রিপ্টো constant-time নয় (side-channel বাইরে)। পাবলিক-কী
 ডিরেক্টরির উপর আস্থা ধরে নেওয়া হয়; ডেমো রোল প্রাতিষ্ঠানিক পরিচয় নয়। আর বৈধ স্বাক্ষর
 লেখকত্ব প্রমাণ করে, PDF কন্টেন্ট নিরাপদ তা নয়।
+
+### 13. How does the controller tell tampering apart from an outage or a key change?
+**English.** Only an integrity failure is called **Tampered**. That covers a
+changed ciphertext, nonce, tag or header/AAD field, an altered wrapped key or key
+block, a bad signature, or a stored record that no longer parses; nothing is
+released. A missing sender key, a sender whose fingerprint or key version
+differs from the pinned one, or a record addressed to someone else is
+**Locked**. Storage being unreachable is **Unable to verify**. Pins are saved
+per login in an HMAC-protected, owner-only file, so a key swap is caught even in
+a later session. The live tests edit 20 different stored fields and check each
+outcome.
+**বাংলা.** শুধু অখণ্ডতা ভাঙলেই **Tampered** বলা হয় — ciphertext, nonce, tag, হেডার/AAD,
+wrapped key বা key block, স্বাক্ষর বদলালে বা রেকর্ড নষ্ট হলে; তখন কোনো বাইট দেওয়া হয় না।
+প্রেরকের কী না থাকলে, পিন করা fingerprint বা key version বদলালে, বা অন্যের রেকর্ড হলে
+**Locked**। স্টোরেজ বন্ধ থাকলে **Unable to verify**। পিন প্রতি লগইনে HMAC-সুরক্ষিত, শুধু
+মালিক-পাঠযোগ্য ফাইলে থাকে, তাই পরের সেশনেও কী বদল ধরা পড়ে। লাইভ টেস্টে ২০টি ভিন্ন
+ফিল্ড বদলে প্রতিটির ফল যাচাই করা হয়।

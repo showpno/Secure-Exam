@@ -8,7 +8,11 @@ VENV="${SECUREEXAM_VENV:-.venv}"
 PY="$VENV/bin/python"
 if [ ! -x "$PY" ]; then
   echo "Creating virtual environment in $VENV ..."
-  python3.12 -m venv "$VENV"
+  PYBIN="${PYTHON:-}"
+  if [ -z "$PYBIN" ]; then
+    if command -v python3.12 >/dev/null 2>&1; then PYBIN=python3.12; else PYBIN=python3; fi
+  fi
+  "$PYBIN" -m venv "$VENV"
   "$VENV/bin/pip" install -q -r requirements.txt
 fi
 

@@ -7,7 +7,7 @@ $venv = if ($env:SECUREEXAM_VENV) { $env:SECUREEXAM_VENV } else { ".venv" }
 $py = Join-Path $venv "Scripts\python.exe"
 if (-not (Test-Path $py)) {
     Write-Host "Creating virtual environment in $venv ..."
-    python -m venv $venv
+    if (Get-Command py -ErrorAction SilentlyContinue) { py -3 -m venv $venv } else { python -m venv $venv }
     & (Join-Path $venv "Scripts\pip.exe") install -q -r requirements.txt
 }
 
