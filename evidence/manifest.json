@@ -1,7 +1,7 @@
 {
   "project": "SecureExam",
-  "generated_at": "2026-12-22T03:50:42.280353+00:00",
-  "source_revision": "07425982b75ddcbefda74016288ca86df6e4fb57",
+  "generated_at": "2026-12-22T04:30:25.580410+00:00",
+  "source_revision": "6ad80e88d7c2b5aa62c93acee8c6b59713230b6e",
   "environment": {
     "python": "3.12.3",
     "platform": "Linux-6.18.44-fc-v4990-x86_64-with-glibc2.39",
@@ -59,7 +59,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:bdb7ee2deb40fd07f57ae565e28799267f932c73e5fe22d2d48b24645f50bec5",
+      "sha": "sha256:5bea2f02a5261c7cfc9eb96816105f4560269703efbf400df406009d093528bb",
       "captured": true
     },
     {
@@ -69,7 +69,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:d4a0a3c10b2c205d977c95b2c32ca67262975d2025647d5db9d3a6f9b312bb69",
+      "sha": "sha256:04a3324ae6d6f5233f13b7a38ce21cc9b1d2c697e26e949e08ff59aff89333d6",
       "captured": true
     },
     {
@@ -79,7 +79,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:9854c7449981181953e5358cd38c010bd0dd6aa2e42d19849a65544d6f886029",
+      "sha": "sha256:d8069f35ea6ad021744aabf37c1974b35e1e4f50fc41abb3f8730801dbc40da1",
       "captured": true
     },
     {
@@ -89,7 +89,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:b1e8dff16740253c1bb9210948819c1929af4c1fecf8a7f99d657781f8970ed3",
+      "sha": "sha256:cd6858bcfe09ff4777425f57c7c656b231185682d54370310c6e96b53cb0daea",
       "captured": true
     },
     {
@@ -119,7 +119,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:eb4713f9267f428ac01670ef8acabb6e7c90d425213952d1388bd7492745a913",
+      "sha": "sha256:6f9aa9e9f99f5689dd4bf25683dcf85a37ce4730441410bc03fbb0bfa8ae2025",
       "captured": true
     },
     {
@@ -129,7 +129,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1440x900",
       "device_scale_factor": 2,
-      "sha": "sha256:c33addab2b12be5b982c2a4bd3d26c5b6546fc97f7bec3b455947a4228b903bf",
+      "sha": "sha256:0ffe8210fc26d94938b69da76f46730259ef2d303f0b6f7d35210e7a68634147",
       "captured": true
     },
     {
@@ -139,7 +139,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "1024x768",
       "device_scale_factor": 2,
-      "sha": "sha256:d8bc43b568255d06d374e0bf21823778a4017541c30d30e7ce3a60af29c8e946",
+      "sha": "sha256:53d99f41e20bfd898550e7d8cebd0a6ba44a3aba4c75d1bfc677d80e88426e59",
       "captured": true
     },
     {
@@ -149,7 +149,7 @@
       "command": "scripts/capture_evidence.py (Playwright, Chromium)",
       "viewport": "390x844",
       "device_scale_factor": 2,
-      "sha": "sha256:3ae78a774e41ca9f5ced45fcc557a5ca785548b5bb3473b18c074f4688699206",
+      "sha": "sha256:78af5045373fab08535cccb9a5d95a4a91f17da24368e8694bb8edcfd2a9da27",
       "captured": true
     },
     {
@@ -183,13 +183,13 @@
       "marks": 3,
       "status": "demonstrated",
       "evidence": "evidence/screenshots/06_break.png; tests/test_benchmark.py::test_toy_key_broken_end_to_end; tests/test_integration.py::test_try_to_break_weak_key_end_to_end",
-      "sample_run": "p=12927169 q=16598863 d=36404986977665 key=f12f927116047d1689f20cc0eca47e26 divisions=6463584 factor=0.3219s total=0.3221s paper=2075B (final captured run; fresh keys each run)"
+      "sample_run": "p=10662131 q=16215313 d=157786938620033 key=66f2f22fd73622eafa62bc39b82572e9 divisions=5331065 factor=0.2742s total=0.2744s paper=2379B (final captured run; fresh keys each run)"
     },
     "real_key_resists_60s": {
       "marks": 1,
       "status": "demonstrated",
       "evidence": "evidence/screenshots/07_table.png; tests/test_integration.py::test_real_key_benchmark_async_and_stops",
-      "sample_run": "2048-bit n not factored; 147,500,000 divisions in 60.02s; estimate sqrt(n)~=2^1024 (labelled asymptotic estimate)"
+      "sample_run": "2048-bit n not factored; 148,500,000 divisions in 60.01s; estimate sqrt(n)~=2^1024 (labelled asymptotic estimate)"
     }
   },
   "security_inspection": {

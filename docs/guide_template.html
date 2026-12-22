@@ -32,6 +32,7 @@ ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:27px
 .cmd button:hover{background:#28505F}
 :focus-visible{outline:3px solid #C58A17;outline-offset:2px}
 p code,li code,td code{font:.88em ui-monospace,Menlo,Consolas,monospace;background:#EEECE4;padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.nb{white-space:nowrap}
 .see{background:var(--tint);border-radius:4px;padding:12px 16px;margin:6px 0 0}
 .see b{color:var(--teal)}
 .note{background:#FBF0D8;border-radius:4px;padding:12px 16px;margin:0 0 20px}
@@ -91,7 +92,7 @@ footer{border-top:1px solid var(--rule);margin-top:40px;padding:22px 0 44px;colo
         <li>Create the virtual environment.<div class="cmd"><code>py -3 -m venv .venv</code></div></li>
         <li>Install the packages.<div class="cmd"><code>.venv\Scripts\python -m pip install -r requirements.txt</code></div></li>
         <li>Run the tests. Expect <b>{{TESTS}} passed</b>.<div class="cmd"><code>.venv\Scripts\python -m pytest -v</code></div></li>
-        <li>Start SecureExam.<div class="cmd"><code>powershell -ExecutionPolicy Bypass -File .\run_demo.ps1</code></div></li>
+        <li>Start SecureExam.<div class="cmd"><code>powershell -ExecutionPolicy Bypass <span class="nb">-File .\run_demo.ps1</span></code></div></li>
       </ol>
       <p>Shortcut: double-click <code>run_demo.bat</code>. It does steps 3, 4 and 6 for you.</p>
     </div>
