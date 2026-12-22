@@ -68,8 +68,8 @@ failing.
 **English.** Trial division searches divisors up to √n. For 48-bit n, √n ≈ 2²⁴ ≈
 16.7 million — a few million divisions, under a second. For 2048-bit n, √n ≈ 2¹⁰²⁴
 divisions, which no computer can finish. Same algorithm, astronomically bigger
-search space. In the final captured run the toy key fell after 7,977,050
-divisions in 0.40 s, while 149,250,000 divisions in 60 s still factored nothing
+search space. In the final captured run the toy key fell after 7,147,020
+divisions in 0.39 s, while 147,000,000 divisions in 60 s still factored nothing
 (real key). Exact counts vary per run because fresh keys are generated.
 **বাংলা.** Trial division √n পর্যন্ত ভাজক খোঁজে। ৪৮-বিটে √n ≈ ২²⁴ ≈ ১.৬৭ কোটি —
 এক সেকেন্ডেরও কম। ২০৪৮-বিটে √n ≈ ২¹⁰²⁴ — কোনো কম্পিউটার শেষ করতে পারে না। একই

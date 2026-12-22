@@ -169,4 +169,6 @@ details.long pre{background:#FBFAF7;border:1px solid var(--rule);padding:10px;
 .demo-box summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .demo-box table{width:100%}
 .demo-box td,.demo-box th{padding:6px 10px 6px 0;vertical-align:middle}
-.demo-box .copy-btn{margin:0 0 0 10px}
+.demo-box td:last-child{white-space:nowrap}
+.demo-box .copy-btn{display:inline-block;margin:0 0 0 10px}
+@media(max-width:480px){.demo-box{padding:4px 10px 8px}.demo-box td{font-size:.86rem}.demo-box .copy-btn{margin-left:6px;min-width:56px}}

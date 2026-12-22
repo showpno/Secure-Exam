@@ -37,9 +37,9 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
                 code, bullets, dg, NextPageTemplate, PageBreak, Spacer,
                 TableOfContents, S_styles):
     st = meta["student"]
-    toy = ("p = 15,954,101, q = 16,299,137, d = 227,573,463,977,473, "
-           "AES key = 2d1f9384d20386dd6514a3fec1fe58f0, 7,977,050 trial divisions, "
-           "factorisation 0.3953 s, full recovery 0.3955 s, recovered paper 2,379 bytes")
+    toy = ("p = 14,294,041, q = 14,604,641, d = 52,443,859,996,673, "
+           "AES key = 1aa6d754d8fd7ee7baa009fcf00a258b, 7,147,020 trial divisions, "
+           "factorisation 0.3914 s, full recovery 0.3917 s, recovered paper 2,392 bytes")
     story = []
 
     # =====================================================================
@@ -65,8 +65,8 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
         "division &mdash; recovering the primes, the private exponent, the AES key "
         "and the paper &mdash; while the identical attack against a real 2048-bit "
         "key is run under a 60-second bound and fails. In the measured runs reported "
-        "here the toy key broke in about 0.40&nbsp;s after 7,977,050 trial "
-        "divisions, whereas the 2048-bit key resisted 149,250,000 divisions in "
+        "here the toy key broke in about 0.39&nbsp;s after 7,147,020 trial "
+        "divisions, whereas the 2048-bit key resisted 147,000,000 divisions in "
         "60.00&nbsp;s without being factored, against an asymptotic cost of roughly "
         f"&radic;n &asymp; 2<super>1024</super> divisions. The system is backed by "
         f"{manifest['test_suite']['total_passed']} automated tests (unit and live "
@@ -577,7 +577,7 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
         "The identical trial-division loop is then run against the Exam "
         "Controller&rsquo;s real 2048-bit modulus with a hard 60-second cutoff, "
         "asynchronously so it never blocks the interface. In the captured run it "
-        "performed <b>149,250,000</b> trial divisions in 60.00&nbsp;s and factored "
+        "performed <b>147,000,000</b> trial divisions in 60.00&nbsp;s and factored "
         "nothing, reporting the asymptotic estimate of roughly &radic;n &asymp; "
         "2<super>1024</super> divisions for an exhaustive attack. The estimate is "
         "labelled as an estimate precisely because carrying it out is infeasible; every "
@@ -599,7 +599,7 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
         "evidence/screenshots/07_table.png (table)", max_h=150))
     story.append(P(
         "The lesson is concrete: the weak key fell in under half a second after "
-        "about 8 million divisions, while the real key withstood 149 million "
+        "about 7 million divisions, while the real key withstood 147 million "
         "divisions in a full minute and would need on the order of 2<super>1024</super> "
         "to fall. Correctly sized Miller&ndash;Rabin primes are what make the AES key, "
         "and therefore the paper, safe."))
@@ -643,8 +643,8 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
         "question paper secret with AES, delivers the key safely with hand-written RSA, "
         "proves the sender with a hand-written ElGamal signature, and detects any change "
         "with SHA-256 &mdash; all visible step by step. The security evaluation turns the "
-        "theory into measurement: a 48-bit key broken end to end in about 0.40&nbsp;s, "
-        "and a 2048-bit key that withstood 149 million divisions in 60&nbsp;s. The "
+        "theory into measurement: a 48-bit key broken end to end in about 0.39&nbsp;s, "
+        "and a 2048-bit key that withstood 147 million divisions in 60&nbsp;s. The "
         "contrast is the intended lesson about why key size, and therefore "
         "Miller&ndash;Rabin, matters."))
     story.append(PageBreak())

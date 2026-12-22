@@ -130,16 +130,16 @@ All figures from actual runs. Captured at source revision in
 `evidence/manifest.json`.
 
 **Toy key broken end to end (3 marks)** — `evidence/screenshots/06_break.png`
-- n = 48-bit; p = 15954101, q = 16299137 (final capture)
-- d = 227573463977473
-- recovered AES key = 2d1f9384d20386dd6514a3fec1fe58f0
-- paper decrypted = yes (2379 bytes inner payload), shown on screen and downloadable
-- trial divisions = 7,977,050 · factor 0.3953 s · total 0.3955 s (fresh keys each run)
+- n = 48-bit; p = 14294041, q = 14604641 (final capture)
+- d = 52443859996673
+- recovered AES key = 1aa6d754d8fd7ee7baa009fcf00a258b
+- paper decrypted = yes (2392 bytes inner payload), shown on screen and downloadable
+- trial divisions = 7,147,020 · factor 0.3914 s · total 0.3917 s (fresh keys each run)
 - Page-9 row: Test key · 48 bits · Yes, in seconds · **Broken**
 
 **Real key resists 60 s (1 mark)** — `evidence/screenshots/07_table.png`
 - 2048-bit n, factored = False, stopped at 60 s
-- 149,250,000 trial divisions in 60.00 s; estimate √n ≈ 2^1024 divisions (labelled estimate)
+- 147,000,000 trial divisions in 60.00 s; estimate √n ≈ 2^1024 divisions (labelled estimate)
 - Page-9 row: Real key · 2048 bits · No, stopped at 60 s · **Secure**
 
 **Attacker role + screen (1 mark)** — `evidence/screenshots/05_attacker.png`
@@ -169,7 +169,7 @@ All figures from actual runs. Captured at source revision in
 - `report/SecureExam_Report.pdf` — A4 academic report without a cover page (allowed range
   20–30), built with ReportLab (no LaTeX). Every measured figure comes from the
   live runs in `evidence/manifest.json` (48-bit p/q/d, recovered AES key,
-  7,977,050 divisions in 0.40 s; 2048-bit 149,250,000 divisions in 60.00 s,
+  7,147,020 divisions in 0.39 s; 2048-bit 147,000,000 divisions in 60.00 s,
   √n ≈ 2^1024 estimate explicitly labelled). The Page-9 comparison table is
   reproduced verbatim. 10 screenshot figures and 5 vector diagrams are embedded.
 - Rebuild: `.venv/bin/python report/prepare_figures.py && .venv/bin/python report/build_report.py`
