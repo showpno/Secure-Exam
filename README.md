@@ -317,10 +317,10 @@ client/            local client app (loopback 5001)
   pdfpreview.py    in-memory text view of a decrypted PDF (no temp files)
   templates/ static/   registrar's-dispatch-book UI
 storage/           storage service (loopback 5002, SQLite)
-docs/              requirements matrix, architecture, protocol, milestone notes, viva
+docs/              requirements matrix, architecture, protocol, milestone notes
 tests/             pytest suite (unit + live integration + hardening)
 evidence/          screenshots, manifest.json, security_inspection.json
-report/            SecureExam_Report.pdf and its ReportLab sources
+report/            ReportLab sources of the report (the PDF is handed in separately)
 scripts/           launch, reset_demo, build_zip, tamper_record, smoke_demo, capture_evidence, inspect_security, build_manifest, build_guide
 run_demo.ps1 / run_demo.bat / run_demo.sh   launchers
 Instructor_User_Guide.html   illustrated guide (built from docs/guide_template.html)
@@ -331,9 +331,8 @@ against a running system that was reset with `reset_demo.py --empty`, and exits 
 
 ## Report
 
-`report/SecureExam_Report.pdf` (A4, 23 pages) has no cover page. It starts on
-page 1 with the Abstract, so a university cover page can be placed in front of
-it. Rebuild it with:
+The report (A4, 23 pages) is submitted as a separate PDF. It has no cover page
+and starts on page 1 with the Abstract. Rebuild it with:
 
 ```bash
 .venv/bin/python report/prepare_figures.py && .venv/bin/python report/build_report.py
@@ -341,7 +340,7 @@ it. Rebuild it with:
 
 ## Submission archive
 
-`SecureExam_Submission.zip` holds the committed source tree, the report and
+`SecureExam_Submission.zip` holds the committed source tree and
 freshly generated demo accounts (`client/profiles/` and
 `storage/data/secureexam.sqlite3`). It contains no `.venv/`, caches or logs, and
 no one's own local accounts. The zip is git-ignored. Rebuild it with:
@@ -349,6 +348,3 @@ no one's own local accounts. The zip is git-ignored. Rebuild it with:
 ```bash
 .venv/bin/python scripts/build_zip.py
 ```
-
-See **`docs/viva.md`** for 13 viva questions with short English answers and
-Bangla explanations.
