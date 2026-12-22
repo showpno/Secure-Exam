@@ -17,191 +17,210 @@ project brief (*SecureExam Project Demo*, 12 pages).
 > small RSA keys are unsafe. Every number shown on the Attacker screen comes from
 > an actual run of the code. Nothing is fabricated or hard-coded.
 
-## Architecture
+**Contents:** [How to install and run](#how-to-install-and-run-step-by-step-guide) ·
+[User manual](#user-manual-screen-by-screen-walkthrough) ·
+[Security model](#security-model-in-brief) · [Troubleshooting](#troubleshooting)
 
-Two loopback processes (details in `docs/architecture.md`):
+## How to Install & Run (Step-by-Step Guide)
 
-| Component | Bind | Role |
-|---|---|---|
-| **Client** | `127.0.0.1:5001` | The only place plaintext PDFs and unlocked private keys live. Crypto, UI, attack engine. |
-| **Storage** | `127.0.0.1:5002` | SQLite store of **public keys, Argon2id secret hashes and sealed records only**. No plaintext endpoint. |
+You need **Python 3.12 or newer** and a web browser. No database server is
+needed. Internet is needed only once, to download the Python packages.
 
-Only an encrypted envelope ever crosses from client to storage.
+### Windows (PowerShell)
 
-## Requirements
+1. Unzip `SecureExam_Submission.zip`, open PowerShell and go into the folder:
 
-- Python **3.12 or newer** (tested on 3.12.3 and 3.13).
-- A modern browser. Nothing else: no database server, no internet access at run time.
+   ```powershell
+   cd SecureExam
+   ```
 
-## Setup
+2. Check Python (it must say 3.12 or higher):
 
-Linux / macOS:
+   ```powershell
+   py -3 --version
+   ```
 
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-```
+3. Create the virtual environment:
 
-Windows PowerShell:
+   ```powershell
+   py -3 -m venv .venv
+   ```
 
-```powershell
-py -3 -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-```
+4. Install the dependencies:
 
-(The launchers below create `.venv` automatically if it does not exist.)
+   ```powershell
+   .venv\Scripts\pip install -r requirements.txt
+   ```
 
-## Launch
+5. Run the tests (all **105** should pass, in under a minute or so):
 
-Linux / macOS (Ctrl-C stops both services):
+   ```powershell
+   .venv\Scripts\python -m pytest -v
+   ```
 
-```bash
-./run_demo.sh
-```
+6. Start the application (this starts both services):
 
-Windows PowerShell (press Enter in that window to stop both services):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\run_demo.ps1
+   ```
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\run_demo.ps1
-```
+   `.\run_demo.ps1` also works if your PowerShell policy already allows scripts.
 
-Then open **http://127.0.0.1:5001**. Use exactly `127.0.0.1` or `localhost`
-with port 5001: the client rejects any other Host name.
+7. Open **http://127.0.0.1:5001** in your browser.
+8. To stop, press **Enter** in the PowerShell window.
 
-To start the two services by hand, use two terminals and start storage first.
-Linux / macOS:
+### Linux / macOS
 
-```bash
-.venv/bin/python -m storage.app
-```
+1. Unzip and go into the folder:
 
-```bash
-.venv/bin/python -m client.app
-```
+   ```bash
+   unzip SecureExam_Submission.zip
+   ```
 
-Windows PowerShell:
+   ```bash
+   cd SecureExam
+   ```
 
-```powershell
-.venv\Scripts\python -m storage.app
-```
+2. Check Python (3.12 or higher):
 
-```powershell
-.venv\Scripts\python -m client.app
-```
+   ```bash
+   python3 --version
+   ```
 
-## Run the tests
+3. Create the virtual environment:
 
-Linux / macOS:
+   ```bash
+   python3 -m venv .venv
+   ```
 
-```bash
-.venv/bin/python -m pytest
-```
+4. Install the dependencies:
 
-Windows PowerShell:
+   ```bash
+   .venv/bin/pip install -r requirements.txt
+   ```
 
-```powershell
-.venv\Scripts\python -m pytest
-```
+5. Run the tests (all **105** should pass):
 
-Expected result: **105 passed** (about 35 s). The suite boots its own copies of
-both services on free ports with throw-away data, so it never touches your demo
-data and it does not need the demo running. It covers:
+   ```bash
+   .venv/bin/python -m pytest -v
+   ```
 
-- **Unit tests:** number theory, RSA/CRT/OAEP, ElGamal (including signature range
-  boundaries), AES-GCM/SHA-256 known-answer tests, the versioned envelope and the
-  Task-4 factorisation engine.
-- **Live integration:** the four-role flow over HTTP.
-- **`tests/test_hardening.py`:** access control, login/path validation, a
-  20-case stored-record tamper matrix, outage and missing-key cases that must
-  never read as Tampered, persisted key pins, attacker-job ownership, Host and
-  CSRF guards, file permissions, and a check that no template uses inline
-  styles or scripts (the CSP would block them).
+6. Start the application:
 
-Add `-o addopts="" -v` for a per-test listing.
+   ```bash
+   ./run_demo.sh
+   ```
 
-## 5-minute examiner demo
+7. Open **http://127.0.0.1:5001** in your browser.
+8. To stop, press **Ctrl-C** in that terminal.
 
-Start the services (above) and open http://127.0.0.1:5001. Use any passphrase
-of **at least 8 characters**, for example `demo-pass-123`, for every account.
-Logins must be 3–32 characters (letters, digits, `.`, `_`, `-`).
+Use exactly `127.0.0.1` or `localhost` with port 5001; other host names are
+rejected. The launchers create `.venv` automatically if it is missing. To start
+the services by hand, run `python -m storage.app` and then `python -m client.app`
+in two terminals, using the `.venv` Python.
 
-**1. Register four accounts (Screen 1).** On the sign-in page click
-**Register and generate keys**. Then for each row fill **Full name**, **Login
-identifier**, **Role**, passphrase and confirmation, and click **Create
-account**. The confirmation page lists the real key-generation steps and the
-key fingerprints. For the next account, open
-http://127.0.0.1:5001/register again.
+The tests start their own services with temporary data, so they never touch your
+demo data.
+
+## User Manual (Screen-by-Screen Walkthrough)
+
+Allow about five minutes. Use any passphrase of **at least 8 characters**, for
+example `demo-pass-123`, for all four accounts. Logins are 3–32 characters
+(letters, digits, `.`, `_`, `-`).
+
+| Role | What it can do |
+|---|---|
+| **Teacher** | Sends a paper (PDF) to a controller |
+| **Exam Controller** | Receives, verifies, reads and downloads papers (2048-bit RSA) |
+| **Test Controller** | Same, with a deliberately **weak 48-bit** key, for the security test |
+| **Attacker** | Read-only: sees only intercepted public values and tries to break them |
+
+### Screen 1: Registration & Key Generation
+
+1. Open http://127.0.0.1:5001 and click **Register and generate keys**.
+2. Fill **Full name**, **Login identifier**, **Role**, the passphrase twice, and
+   click **Create account**.
+3. The confirmation page lists the key-generation steps and key fingerprints.
+4. Repeat for each row below (open http://127.0.0.1:5001/register for the next one).
 
 | Full name | Login | Role | Keys generated |
 |---|---|---|---|
 | Dr. Rahman | `teacher1` | Teacher | 2048-bit RSA + ElGamal signing key |
 | Exam Office | `examctl` | Exam Controller | 2048-bit RSA |
-| Test Lab | `testctl` | Test Controller (WEAK 48-bit) | deliberately weak 48-bit RSA, labelled weak |
-| Third Party | `attacker1` | Attacker | none (read-only) |
+| Test Lab | `testctl` | Test Controller (WEAK 48-bit) | weak 48-bit RSA |
+| Third Party | `attacker1` | Attacker | none |
 
-**2. Teacher dispatch (Screen 2).** Click **Continue to sign in** and sign in
-as `teacher1`.
-- In **Send to**, choose `examctl`. The recipient's key fingerprint is shown
-  before sending.
-- Leave the PDF empty to use the built-in synthetic paper, or pick any PDF up to
-  5 MiB. Click **Seal and send**.
-- The receipt shows the real steps:
-  - SHA-256 digest
-  - ElGamal signature (r, s)
-  - AES-128-GCM with a fresh key, a 96-bit nonce and the header bound as AAD
-  - RSA-OAEP wrap
-  - the storage acknowledgement, record ID and receipt ID
-- Send a second paper to `testctl`. Its receipt says *four textbook RSA blocks
-  (WEAK 48-bit key)*.
-- Click **Sign out**.
+### Screen 2: Teacher Paper Dispatch
 
-**3. Exam Controller verifies (Screen 3).** Sign in as `examctl`.
-- The inbox shows the paper as **Verified**.
-- Click **Open verified paper**. The page lists each check in order (pinned
-  sender key, RSA-CRT unwrap, AES-GCM, SHA-256 match, ElGamal signature), shows
-  the paper's text on screen and offers **Download verified PDF**.
-- Sign out, then sign in as `testctl` to show it opens its own weak-format paper
-  the same way. It cannot open `examctl`'s paper: a direct `/paper/<id>` URL
-  gives **Locked**.
+1. Click **Continue to sign in** and sign in as `teacher1`.
+2. In **Send to**, choose `examctl`. The recipient's key fingerprint is shown
+   before you send.
+3. Leave the PDF empty to use the built-in synthetic paper, or choose any PDF up
+   to 5 MiB.
+4. Click **Seal and send**. The receipt shows each step: SHA-256 digest, ElGamal
+   signature (r, s), AES-128-GCM with a fresh key and 96-bit nonce, RSA-OAEP key
+   wrap, storage acknowledgement, record ID and receipt ID.
+5. Send a second paper to `testctl`. Its receipt says the key was wrapped in four
+   textbook RSA blocks (WEAK 48-bit key).
+6. Click **Sign out**.
 
-**4. Tamper (Screen 3, failure path).** In a terminal in the project folder
-run:
+### Screen 3: Controller Inbox, Verification & Tamper Detection
 
-```bash
-.venv/bin/python scripts/tamper_record.py
-```
+**Verify a genuine paper**
 
-(Windows: `.venv\Scripts\python scripts\tamper_record.py`.) This flips one
-ciphertext bit of the newest paper sent to `examctl`. Sign in as `examctl` and
-reload the inbox: the paper now shows **Tampered** with no open button. Its URL
-shows *This paper is blocked*, and the download URL returns 403 with zero bytes.
-For outage behaviour, stop only the storage service and reload. The inbox says
-storage is unreachable and *not evidence of tampering*, and opening a paper
-reports *Unable to verify*, never Tampered.
+1. Sign in as `examctl`. The paper shows **Verified**.
+2. Click **Open verified paper**. The page lists each check in order (pinned
+   sender key, RSA-CRT unwrap, AES-GCM, SHA-256 match, ElGamal signature), shows
+   the paper's text and offers **Download verified PDF**.
+3. Sign out and sign in as `testctl` to see it open its own paper the same way.
+4. Access control: as `testctl`, open `http://127.0.0.1:5001/paper/<record ID of
+   examctl's paper>` (the ID is on the teacher's receipt). It shows **Locked**.
 
-**5. Attacker (Screen 4).** Sign in as `attacker1`. The page shows only the
-intercepted public values for each transmission: the encrypted paper (nonce ·
-ciphertext · tag), the encrypted AES key, and the recipient's (n, e). The values
-sit in collapsible panels. No names, filenames, signatures or digests appear.
-- On the intercept marked **Weak test key**, click **Try to break**. Within
-  about a second it shows prime p, prime q, private exponent d, the recovered AES
-  key, the trial-division count, the factor and total times, and **the recovered
-  paper's text**, plus **Download recovered paper**.
-- On an intercept marked **Real key**, click **Try to break**. The same loop runs
-  in the background for **60 s** (the page stays usable), then reports *No,
-  stopped at 60 s*, the real number of divisions, and the labelled asymptotic
-  estimate √n ≈ 2¹⁰²⁴.
-- The **Comparison** table fills only from these two runs:
-  `Test key | 48 bits | Yes, in seconds | Broken` and
-  `Real key | 2048 bits | No, stopped at 60 s | Secure`.
+**Test tamper blocking**
 
-The screenshots in `evidence/screenshots/` were produced from exactly this flow
-by `scripts/capture_evidence.py` (run it against freshly reset data while both
-services run).
+1. Sign out. In a second terminal, in the project folder, run:
 
-## Reset the demo data
+   ```bash
+   .venv/bin/python scripts/tamper_record.py
+   ```
 
-Stop the services first, then delete the local database and key bundles:
+   Windows:
+
+   ```powershell
+   .venv\Scripts\python scripts\tamper_record.py
+   ```
+
+   This flips one bit of the stored ciphertext of the newest paper sent to
+   `examctl`.
+2. Sign in as `examctl`. The paper now shows **Tampered** and cannot be opened.
+   Its page says *This paper is blocked* and the download returns 403 with no
+   bytes.
+3. Optional: stop only the storage service and reload the inbox. It reports that
+   storage is unreachable, and opening a paper says *Unable to verify*, never
+   Tampered.
+
+### Screen 4: Security Evaluation & Semiprime Factorization Benchmark
+
+1. Sign in as `attacker1`. You see only the intercepted values: encrypted paper
+   (nonce, ciphertext, tag), encrypted AES key and the recipient's public key
+   (n, e). No names, filenames or signatures.
+2. On the intercept marked **Weak test key**, click **Try to break**. In about a
+   second it shows prime p, prime q, private exponent d, the recovered AES key,
+   the number of trial divisions, the time taken, the recovered paper's text and
+   a **Download recovered paper** button.
+3. On an intercept marked **Real key**, click **Try to break**. The same method
+   runs for **60 seconds** in the background, then reports *No, stopped at 60 s*,
+   the divisions performed, and the estimate √n ≈ 2¹⁰²⁴.
+4. The **Comparison** table fills from these two runs:
+
+   | Target key | n size | Factored? | Result |
+   |---|---|---|---|
+   | Test key | 48 bits | Yes, in seconds | Broken |
+   | Real key | 2048 bits | No, stopped at 60 s | Secure |
+
+### Reset the demo data
+
+Stop the services first. Always delete **both** folders.
 
 Linux / macOS:
 
@@ -216,8 +235,17 @@ Remove-Item -Recurse -Force storage\data, client\profiles -ErrorAction SilentlyC
 ```
 
 A login that already exists cannot be registered again until you reset.
-Deleting only `client/profiles` breaks enrolment, because the server still knows
-the login; always delete both folders.
+
+## Architecture
+
+Two loopback processes (details in `docs/architecture.md`):
+
+| Component | Bind | Role |
+|---|---|---|
+| **Client** | `127.0.0.1:5001` | The only place plaintext PDFs and unlocked private keys live. Crypto, UI, attack engine. |
+| **Storage** | `127.0.0.1:5002` | SQLite store of **public keys, Argon2id secret hashes and sealed records only**. No plaintext endpoint. |
+
+Only an encrypted envelope ever crosses from client to storage.
 
 ## Security model in brief
 

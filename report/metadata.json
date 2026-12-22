@@ -21,7 +21,7 @@
     "source_revision": "auto-filled from evidence/manifest.json at build time"
   },
   "declaration": {
-    "ai_assistance": "This project, including the application, the client/rsa_complexity_benchmark.py security-evaluation module, and this report, was produced with AI assistance (Claude Code). All cryptographic figures reported here were obtained from actual executions of the student's code; none were fabricated. The work and its evidence were reviewed by the student.",
+    "ai_assistance": "The application code, tests and this report were produced with AI assistance (Claude Code). All experimental figures reported here come from actual executions of the code; none were fabricated.",
     "integrity": "All identities, keys and question papers used are synthetic. No real examination material or real cryptographic key was used at any point."
   }
 }

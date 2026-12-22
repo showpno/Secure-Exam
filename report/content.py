@@ -80,9 +80,8 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
         "cryptographic key is used. Every concrete number in Section&nbsp;8 is a "
         "measurement from the code, not an estimate &mdash; the single exception is "
         "the asymptotic &radic;n cost of attacking the real key, which is explicitly "
-        "labelled an estimate because performing it is infeasible. The build, "
-        "including the attack module and this report, was produced with AI "
-        "assistance; see the declaration in Section&nbsp;10."))
+        "labelled an estimate because performing it is infeasible. See the author "
+        "declaration in Section&nbsp;10."))
     story.append(PageBreak())
 
     # =====================================================================
@@ -641,16 +640,14 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
     # =====================================================================
     # 10. Declaration + references
     # =====================================================================
-    story.append(H1("10. Contributions, AI assistance and declaration"))
+    story.append(H1("10. Author Declaration &amp; Academic Integrity"))
+    story.append(P(
+        f"This is an individual submission by {st['name']} (ID: {st['id']})."))
     story.append(P(meta["declaration"]["ai_assistance"]))
     story.append(P(meta["declaration"]["integrity"]))
     story.append(P(
-        "This is an individual submission. The author is responsible for the design "
-        "decisions, the review of all generated code and prose, and the execution and "
-        "verification of every measurement reported here. No originality is claimed for "
-        "the standard algorithms, which are cited; the integration, the evaluation "
-        "harness and the evidence are the author&rsquo;s own work, produced with the AI "
-        "assistance disclosed above under the applicable course rules."))
+        "The standard algorithms are not original to this project and are cited in the "
+        "references. I take responsibility for the submitted work."))
     story.append(H1("References"))
     refs = [
         "NIST, &ldquo;Advanced Encryption Standard (AES),&rdquo; FIPS PUB 197, 2001.",

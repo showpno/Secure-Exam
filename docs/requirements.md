@@ -29,7 +29,7 @@ Interface and code 3. Report **10**. (We track coverage; we do **not** predict a
 | Cryptography | 6 | `client/crypto/*` — RSA/Miller–Rabin/CRT/ElGamal/AES-GCM/SHA-256 |
 | Security evaluation | 5 | Task 4: Attacker screen (1) + toy break (3) + real-key resist (1) |
 | Interface and code | 3 | Registrar's-dispatch-book UI, accessibility, readable modules |
-| Report | 10 | `report/` (Prompt 2) |
+| Report | 10 | `report/` |
 
 ---
 

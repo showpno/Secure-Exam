@@ -10,7 +10,7 @@ _Living status. Updated each milestone with commands, results, and open items._
 - Run tests: `.venv/bin/python -m pytest -q`
 - Launch demo: `./run_demo.sh` (POSIX) or `./run_demo.ps1` (Windows).
 
-## Final walkthrough (Prompt 5)
+## Final walkthrough (examiner walkthrough)
 
 - Literal README walkthrough from the extracted `SecureExam_Submission.zip`
   (fresh `.venv`, `./run_demo.sh`, real browser): all four roles, tamper helper,
@@ -26,7 +26,7 @@ _Living status. Updated each milestone with commands, results, and open items._
 - README rewritten for examiners (both platforms, exact steps, reset,
   troubleshooting); `scripts/tamper_record.py` added for the tamper step.
 
-## Final hardening audit (Prompt 4)
+## Final hardening audit (security)
 
 Audit of every requirement against `client/`, `storage/`, templates and tests;
 fixes implemented and covered by `tests/test_hardening.py` (56 tests):
@@ -62,7 +62,7 @@ fixes implemented and covered by `tests/test_hardening.py` (56 tests):
 - **Report**: cover page removed (page 1 = Abstract); figures re-cropped from
   the final capture; new Screen 3 verified-view figure.
 
-## Independent review (Prompt 3)
+## Independent review (review)
 
 Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv:
 - Archive carries no secrets, no machine-specific absolute paths, no `.venv/`,
@@ -147,9 +147,9 @@ All figures from actual runs. Captured at source revision in
   05 attacker, 06 break, 07 table, + responsive (tablet/mobile) inbox & attacker.
 - `evidence/security_inspection.json` — plaintext/secret scan.
 
-## Report (Prompt 2)
+## Report
 
-- `report/SecureExam_Report.pdf` — A4 academic report without a cover page (see Prompt 4 for the page count) (allowed range
+- `report/SecureExam_Report.pdf` — A4 academic report without a cover page (allowed range
   20–30), built with ReportLab (no LaTeX). Every measured figure comes from the
   live runs in `evidence/manifest.json` (48-bit p/q/d, recovered AES key,
   6,463,584 divisions in 0.32 s; 2048-bit 147,500,000 divisions in 60.02 s,
@@ -159,7 +159,7 @@ All figures from actual runs. Captured at source revision in
 - Editable header/course fields live in `report/metadata.json` (course code,
   instructor, semester and date are left as `TODO` for the student to fill in).
 
-## Honest gap list (remaining / out of scope for Prompt 1)
+## Honest gap list (remaining / out of scope)
 
 - The real-key benchmark evidence was captured at the full 60 s bound once; the
   automated test uses a 2 s bound (`SECUREEXAM_REAL_BENCH_SECONDS`) to keep CI
