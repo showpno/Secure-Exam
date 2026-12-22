@@ -103,7 +103,7 @@ Windows PowerShell:
 .venv\Scripts\python -m pytest
 ```
 
-Expected result: **103 passed** (about 35 s). The suite boots its own copies of
+Expected result: **104 passed** (about 35 s). The suite boots its own copies of
 both services on free ports with throw-away data, so it never touches your demo
 data and it does not need the demo running. It covers:
 
@@ -114,7 +114,8 @@ data and it does not need the demo running. It covers:
 - **`tests/test_hardening.py`:** access control, login/path validation, a
   20-case stored-record tamper matrix, outage and missing-key cases that must
   never read as Tampered, persisted key pins, attacker-job ownership, Host and
-  CSRF guards, and file permissions.
+  CSRF guards, file permissions, and a check that no template uses inline
+  styles or scripts (the CSP would block them).
 
 Add `-o addopts="" -v` for a per-test listing.
 

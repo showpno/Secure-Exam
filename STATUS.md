@@ -10,10 +10,23 @@ _Living status. Updated each milestone with commands, results, and open items._
 - Run tests: `.venv/bin/python -m pytest -q`
 - Launch demo: `./run_demo.sh` (POSIX) or `./run_demo.ps1` (Windows).
 
+## Final walkthrough (Prompt 5)
+
+- Literal README walkthrough from the extracted `SecureExam_Submission.zip`
+  (fresh `.venv`, `./run_demo.sh`, real browser): all four roles, tamper helper,
+  both "Try to break" runs, outage check.
+- Defect found and fixed: 13 inline `style="…"` attributes in the templates were
+  blocked by the app's own CSP (`style-src 'self'`), logging console errors and
+  dropping those spacing/layout rules. Replaced with CSS classes; regression test
+  `test_templates_have_no_inline_styles_or_scripts`. Evidence, figures, report
+  numbers and manifest regenerated from a fresh capture afterwards.
+- README rewritten for examiners (both platforms, exact steps, reset,
+  troubleshooting); `scripts/tamper_record.py` added for the tamper step.
+
 ## Final hardening audit (Prompt 4)
 
 Audit of every requirement against `client/`, `storage/`, templates and tests;
-fixes implemented and covered by `tests/test_hardening.py` (54 tests):
+fixes implemented and covered by `tests/test_hardening.py` (55 tests):
 
 - **Storage authz**: `/directory` and `/pubkey/<login>` require a session;
   sessions expire (`SECUREEXAM_SESSION_TTL`, default 8 h); `/pubkey` returns role.
@@ -78,7 +91,7 @@ Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv
 
 ## Test suite
 
-`.venv/bin/python -m pytest -q` → **103 passed** (last run ≈ 33 s).
+`.venv/bin/python -m pytest -q` → **104 passed** (last run ≈ 33 s).
 
 | File | Tests | Covers |
 |---|---|---|
@@ -89,7 +102,7 @@ Reviewed as a strict examiner from a clean `git archive` of HEAD in a fresh venv
 | test_envelope.py | 9 | OAEP + four-block envelopes, tamper/AAD/wrong-key/version branches |
 | test_benchmark.py | 4 | toy-key break end to end; 2048 benchmark stop; cooperative cancel; altered block |
 | test_integration.py | 11 | live 4-role round trip, role isolation, tamper, raw attacker allowlist, Task-4 break + real benchmark |
-| test_hardening.py | 54 | IDOR, login/path validation, schema, tamper matrix, availability ≠ tamper, pins, job ownership, guards, perms |
+| test_hardening.py | 55 | IDOR, login/path validation, schema, tamper matrix, availability ≠ tamper, pins, job ownership, guards, perms |
 
 ## Task 4 — Semiprime Factorization Complexity Demonstration (captured evidence)
 
@@ -97,16 +110,16 @@ All figures from actual runs. Captured at source revision in
 `evidence/manifest.json`.
 
 **Toy key broken end to end (3 marks)** — `evidence/screenshots/06_break.png`
-- n = 48-bit; p = 11748221, q = 15111571 (final capture)
-- d = 134318755526273
-- recovered AES key = df2a90330e8418e9eca9a946ef29b9df
-- paper decrypted = yes (2076 bytes inner payload), shown on screen and downloadable
-- trial divisions = 5,874,110 · factor 0.3052 s · total 0.3055 s (fresh keys each run)
+- n = 48-bit; p = 12927169, q = 16598863 (final capture)
+- d = 36404986977665
+- recovered AES key = f12f927116047d1689f20cc0eca47e26
+- paper decrypted = yes (2075 bytes inner payload), shown on screen and downloadable
+- trial divisions = 6,463,584 · factor 0.3219 s · total 0.3221 s (fresh keys each run)
 - Page-9 row: Test key · 48 bits · Yes, in seconds · **Broken**
 
 **Real key resists 60 s (1 mark)** — `evidence/screenshots/07_table.png`
 - 2048-bit n, factored = False, stopped at 60 s
-- 145,350,000 trial divisions in 60.02 s; estimate √n ≈ 2^1024 divisions (labelled estimate)
+- 147,500,000 trial divisions in 60.02 s; estimate √n ≈ 2^1024 divisions (labelled estimate)
 - Page-9 row: Real key · 2048 bits · No, stopped at 60 s · **Secure**
 
 **Attacker role + screen (1 mark)** — `evidence/screenshots/05_attacker.png`
@@ -136,7 +149,7 @@ All figures from actual runs. Captured at source revision in
 - `report/SecureExam_Report.pdf` — A4 academic report without a cover page (see Prompt 4 for the page count) (allowed range
   20–30), built with ReportLab (no LaTeX). Every measured figure comes from the
   live runs in `evidence/manifest.json` (48-bit p/q/d, recovered AES key,
-  5,874,110 divisions in 0.31 s; 2048-bit 145,350,000 divisions in 60.02 s,
+  6,463,584 divisions in 0.32 s; 2048-bit 147,500,000 divisions in 60.02 s,
   √n ≈ 2^1024 estimate explicitly labelled). The Page-9 comparison table is
   reproduced verbatim. 10 screenshot figures and 5 vector diagrams are embedded.
 - Rebuild: `.venv/bin/python report/prepare_figures.py && .venv/bin/python report/build_report.py`

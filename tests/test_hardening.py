@@ -463,3 +463,18 @@ def test_pdf_text_preview_is_bounded_and_safe():
     assert "Hello (world)" in text and "AB" in text
     assert pdf_text_preview(b"not a pdf") == ""
     assert len(pdf_text_preview(b"%PDF-1.4\n<<>>stream\nBT (" + b"x" * 5000 + b") Tj ET\nendstream", 100)) == 100
+
+
+def test_templates_have_no_inline_styles_or_scripts():
+    """The CSP is style-src/script-src 'self': inline style attributes, <style>
+    blocks, inline handlers or <script> bodies would be blocked by the browser
+    (and log console errors), so none may appear in any template."""
+    import glob
+    root = os.path.join(os.path.dirname(__file__), "..", "client", "templates")
+    offenders = []
+    for path in glob.glob(os.path.join(root, "*.html")):
+        html = open(path, encoding="utf-8").read()
+        for pat in (r"\sstyle\s*=", r"<style", r"\son[a-z]+\s*=", r"<script(?![^>]*\ssrc=)[^>]*>"):
+            if re.search(pat, html, re.I):
+                offenders.append((os.path.basename(path), pat))
+    assert not offenders, offenders

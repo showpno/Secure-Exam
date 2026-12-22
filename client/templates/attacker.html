@@ -10,14 +10,14 @@ or private material. Using only these values, try to recover the paper.</p>
 
 {% for row in feed %}
 <div class="panel" data-row="{{ row.row }}">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-    <h2 style="margin:0">Intercept #{{ row.row }}
+  <div class="intercept-head">
+    <h2 class="m-0">Intercept #{{ row.row }}
       {% if row.is_weak_test_key %}<span class="pill weak">Weak test key</span>
       {% else %}<span class="pill secure">Real key</span>{% endif %}
     </h2>
     <span class="refnum">n = {{ row.recipient_public_key.n_bits }} bits · e = {{ row.recipient_public_key.e }}</span>
   </div>
-  <div class="kv" style="margin-top:12px">
+  <div class="kv mt-12">
     <span class="label">Recipient public key</span>
     <span class="mono">n ({{ row.recipient_public_key.n_bits }} bits), e = {{ row.recipient_public_key.e }}</span>
     <span class="label">Algorithm</span><span class="mono">{{ row.alg }}</span>
