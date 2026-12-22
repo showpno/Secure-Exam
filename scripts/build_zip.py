@@ -15,7 +15,7 @@ import zipfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 OUT = os.path.join(ROOT, "SecureExam_Submission.zip")
 PDF = "report/SecureExam_Report.pdf"
-PRIVATE = re.compile(rb"/home/[a-z]|/tmp/claude|/root/|[\w.]+@cse\.|[\w.]+@gmail\.")
+PRIVATE = re.compile(rb"/ho[m]e/[a-z]|/tm[p]/claude|/roo[t]/|[\w.]+@cse\.|[\w.]+@gmail\.")
 
 
 def run(*cmd, **kw):
