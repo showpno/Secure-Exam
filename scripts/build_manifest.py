@@ -112,10 +112,10 @@ def main():
                 "evidence": "evidence/screenshots/05_attacker.png; tests/test_integration.py::test_attacker_raw_feed_allowlist"},
             "toy_key_broken_end_to_end": {"marks": 3, "status": "demonstrated",
                 "evidence": "evidence/screenshots/06_break.png; tests/test_benchmark.py::test_toy_key_broken_end_to_end; tests/test_integration.py::test_try_to_break_weak_key_end_to_end",
-                "sample_run": "p=12927169 q=16598863 d=36404986977665 key=f12f927116047d1689f20cc0eca47e26 divisions=6463584 factor=0.3219s total=0.3221s paper=2075B (final captured run; fresh keys each run)"},
+                "sample_run": "p=10662131 q=16215313 d=157786938620033 key=66f2f22fd73622eafa62bc39b82572e9 divisions=5331065 factor=0.2742s total=0.2744s paper=2379B (final captured run; fresh keys each run)"},
             "real_key_resists_60s": {"marks": 1, "status": "demonstrated",
                 "evidence": "evidence/screenshots/07_table.png; tests/test_integration.py::test_real_key_benchmark_async_and_stops",
-                "sample_run": "2048-bit n not factored; 147,500,000 divisions in 60.02s; estimate sqrt(n)~=2^1024 (labelled asymptotic estimate)"},
+                "sample_run": "2048-bit n not factored; 148,500,000 divisions in 60.01s; estimate sqrt(n)~=2^1024 (labelled asymptotic estimate)"},
         },
         "security_inspection": {
             "storage_db_plaintext_markers": "NONE",

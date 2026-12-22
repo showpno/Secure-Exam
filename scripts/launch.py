@@ -54,6 +54,7 @@ def main() -> int:
                SECUREEXAM_CLIENT_PORT=str(client_port),
                SECUREEXAM_STORAGE_URL=f"http://127.0.0.1:{storage_port}",
                PYTHONUNBUFFERED="1")
+    env.setdefault("SECUREEXAM_QUIET", "1")
     for port, name in ((storage_port, "SECUREEXAM_STORAGE_PORT"), (client_port, "SECUREEXAM_CLIENT_PORT")):
         if port_busy(port):
             print(f"ERROR: port {port} is already in use. SecureExam may already be running in")

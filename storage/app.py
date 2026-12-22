@@ -410,5 +410,8 @@ def _reset_state_for_tests():
 
 
 if __name__ == "__main__":
+    if os.environ.get("SECUREEXAM_QUIET"):   # the launcher hides per-request lines
+        import logging
+        logging.getLogger("werkzeug").setLevel(logging.ERROR)
     app = create_app()
     app.run(host="127.0.0.1", port=STORAGE_PORT, debug=False)

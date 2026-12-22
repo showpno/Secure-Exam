@@ -140,6 +140,13 @@ def main():
                 print("  WARN: real-key row not Secure in time; capturing current table")
         page.query_selector("#comparison").scroll_into_view_if_needed()
         shot(page, "07_table.png")
+        # the measured values and element positions behind the two screenshots
+        for el in page.query_selector_all(".panel"):
+            box = el.bounding_box()
+            print("  panel y", round(box["y"] + page.evaluate("scrollY")), "h", round(box["height"]))
+        for el in page.query_selector_all(".break-result"):
+            if el.inner_text().strip():
+                print("  measured:", " | ".join(el.inner_text().split("\n")))
         cx.close()
 
         # responsive captures

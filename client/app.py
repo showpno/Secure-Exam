@@ -815,4 +815,7 @@ def _synthetic_pdf(sender_name: str, recipient: str) -> bytes:
 app = create_app()
 
 if __name__ == "__main__":
+    if os.environ.get("SECUREEXAM_QUIET"):   # the launcher hides per-request lines
+        import logging
+        logging.getLogger("werkzeug").setLevel(logging.ERROR)
     app.run(host="127.0.0.1", port=CLIENT_PORT, debug=False)

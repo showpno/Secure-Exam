@@ -68,13 +68,13 @@ failing.
 **English.** Trial division searches divisors up to √n. For 48-bit n, √n ≈ 2²⁴ ≈
 16.7 million — a few million divisions, under a second. For 2048-bit n, √n ≈ 2¹⁰²⁴
 divisions, which no computer can finish. Same algorithm, astronomically bigger
-search space. In the final captured run the toy key fell after 6,463,584
-divisions in 0.32 s, while 147,500,000 divisions in 60 s still factored nothing
+search space. In the final captured run the toy key fell after 5,331,065
+divisions in 0.27 s, while 148,500,000 divisions in 60 s still factored nothing
 (real key). Exact counts vary per run because fresh keys are generated.
 **বাংলা.** Trial division √n পর্যন্ত ভাজক খোঁজে। ৪৮-বিটে √n ≈ ২²⁴ ≈ ১.৬৭ কোটি —
 এক সেকেন্ডেরও কম। ২০৪৮-বিটে √n ≈ ২¹⁰²⁴ — কোনো কম্পিউটার শেষ করতে পারে না। একই
-অ্যালগরিদম, বিশাল বড় search space। চূড়ান্ত রানে টয়-কী ৬৪,৬৩,৫৮৪ ভাগে ০.৩২
-সেকেন্ডে ভাঙে, আসল কী ৬০ সেকেন্ডে ১৪,৭৫,০০,০০০ ভাগেও ভাঙে না। প্রতি রানে নতুন কী
+অ্যালগরিদম, বিশাল বড় search space। চূড়ান্ত রানে টয়-কী ৫৩,৩১,০৬৫ ভাগে ০.২৭
+সেকেন্ডে ভাঙে, আসল কী ৬০ সেকেন্ডে ১৪,৮৫,০০,০০০ ভাগেও ভাঙে না। প্রতি রানে নতুন কী
 তৈরি হয়, তাই সংখ্যা একটু বদলায়।
 
 ### 8. Why four blocks for the Test Controller instead of OAEP?

@@ -37,9 +37,9 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
                 code, bullets, dg, NextPageTemplate, PageBreak, Spacer,
                 TableOfContents, S_styles):
     st = meta["student"]
-    toy = ("p = 12,927,169, q = 16,598,863, d = 36,404,986,977,665, "
-           "AES key = f12f927116047d1689f20cc0eca47e26, 6,463,584 trial divisions, "
-           "factorisation 0.3219 s, full recovery 0.3221 s, recovered paper 2,075 bytes")
+    toy = ("p = 10,662,131, q = 16,215,313, d = 157,786,938,620,033, "
+           "AES key = 66f2f22fd73622eafa62bc39b82572e9, 5,331,065 trial divisions, "
+           "factorisation 0.2742 s, full recovery 0.2744 s, recovered paper 2,379 bytes")
     story = []
 
     # =====================================================================
@@ -65,9 +65,9 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
         "division &mdash; recovering the primes, the private exponent, the AES key "
         "and the paper &mdash; while the identical attack against a real 2048-bit "
         "key is run under a 60-second bound and fails. In the measured runs reported "
-        "here the toy key broke in about 0.32&nbsp;s after 6,463,584 trial "
-        "divisions, whereas the 2048-bit key resisted 147,500,000 divisions in "
-        "60.02&nbsp;s without being factored, against an asymptotic cost of roughly "
+        "here the toy key broke in about 0.27&nbsp;s after 5,331,065 trial "
+        "divisions, whereas the 2048-bit key resisted 148,500,000 divisions in "
+        "60.01&nbsp;s without being factored, against an asymptotic cost of roughly "
         f"&radic;n &asymp; 2<super>1024</super> divisions. The system is backed by "
         f"{manifest['test_suite']['total_passed']} automated tests (unit and live "
         "integration) and by captured browser evidence. This demonstrates, "
@@ -565,7 +565,7 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
         "The identical trial-division loop is then run against the Exam "
         "Controller&rsquo;s real 2048-bit modulus with a hard 60-second cutoff, "
         "asynchronously so it never blocks the interface. In the captured run it "
-        "performed <b>147,500,000</b> trial divisions in 60.02&nbsp;s and factored "
+        "performed <b>148,500,000</b> trial divisions in 60.01&nbsp;s and factored "
         "nothing, reporting the asymptotic estimate of roughly &radic;n &asymp; "
         "2<super>1024</super> divisions for an exhaustive attack. The estimate is "
         "labelled as an estimate precisely because carrying it out is infeasible; every "
@@ -587,7 +587,7 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
         "evidence/screenshots/07_table.png (table)", max_h=150))
     story.append(P(
         "The lesson is concrete: the weak key fell in under a third of a second after "
-        "about six and a half million divisions, while the real key withstood 147 million "
+        "about 5.3 million divisions, while the real key withstood 148 million "
         "divisions in a full minute and would need on the order of 2<super>1024</super> "
         "to fall. Correctly sized Miller&ndash;Rabin primes are what make the AES key, "
         "and therefore the paper, safe."))
@@ -631,8 +631,8 @@ def build_story(doc, S, meta, manifest, *, figure, diagram, table, P, H1, H2,
         "question paper secret with AES, delivers the key safely with hand-written RSA, "
         "proves the sender with a hand-written ElGamal signature, and detects any change "
         "with SHA-256 &mdash; all visible step by step. The security evaluation turns the "
-        "theory into measurement: a 48-bit key broken end to end in about 0.32&nbsp;s, "
-        "and a 2048-bit key that withstood 147 million divisions in 60&nbsp;s. The "
+        "theory into measurement: a 48-bit key broken end to end in about 0.27&nbsp;s, "
+        "and a 2048-bit key that withstood 148 million divisions in 60&nbsp;s. The "
         "contrast is the intended lesson about why key size, and therefore "
         "Miller&ndash;Rabin, matters."))
     story.append(PageBreak())

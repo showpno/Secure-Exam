@@ -206,8 +206,8 @@ def complexity_chart(width=440, height=150):
     base_y = 26
     max_exp = 1024
     bar_max = width - 120
-    data = [("48-bit test key  (sqrt n = 2^24)", 24, OXBLOOD, "6,463,584 done, broken in 0.32 s"),
-            ("2048-bit real key (sqrt n = 2^1024)", 1024, TEAL, "147,500,000 done in 60.02 s, not factored")]
+    data = [("48-bit test key  (sqrt n = 2^24)", 24, OXBLOOD, "5,331,065 done, broken in 0.27 s"),
+            ("2048-bit real key (sqrt n = 2^1024)", 1024, TEAL, "148,500,000 done in 60.01 s, not factored")]
     y = height - 40
     for label, exp, col, note in data:
         w = max(6, bar_max * (exp / max_exp))
